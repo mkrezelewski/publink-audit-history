@@ -403,7 +403,7 @@
       </section>
 
       <section class="card">
-        <h2 style="margin-bottom:6px;">4. KIEDY migrować i czego NIE robimy dziś</h2>
+        <h2 style="margin-bottom:6px;">4. KIEDY uruchamiamy zmianę?</h2>
         <p class="card-sub" style="margin-bottom:12px;">Konkretne sygnały do migracji zamiast architektury „na zapas”.</p>
         <table class="triggers">
           <thead>
@@ -431,15 +431,34 @@
             </tr>
           </tbody>
         </table>
-
-        <div class="mini-card" style="margin-top:14px; border-left:4px solid var(--accent);">
-          <h3>Dlaczego nie budujemy tego dziś?</h3>
-          <p>
-            Dla 8 905 wpisów w jednej bazie kolejka i osobny serwis to zbędny koszt. Ale obecne API już ukrywa strukturę <code>dbo.AuditLog</code> — za 6 miesięcy wystarczy <strong>przyrostowo dodać</strong> filtr modułu, nowe kategorie i statusy spójności w UI, bez przepisywania aplikacji od zera.
-          </p>
-        </div>
       </section>
     </div>
+
+    <!-- 5. WHAT WE INTENTIONALLY DO NOT BUILD NOW -->
+    <section class="card" style="border-top: 4px solid var(--navy);">
+      <div class="card-header" style="margin-bottom: 12px;">
+        <div>
+          <h2>5. Czego celowo NIE robimy teraz i dlaczego?</h2>
+          <p class="card-sub">Świadomy brak over-engineeringu w MVP przy zachowaniu niskiego kosztu przyszłej migracji.</p>
+        </div>
+        <span class="badge b-blue">Pragmatyzm MVP (8 905 wpisów · 1 baza)</span>
+      </div>
+
+      <div class="grid-3" style="margin-top: 8px;">
+        <div class="mini-card">
+          <h3>Brak kolejki i Outboxa</h3>
+          <p>Dla jednej bazy SQL (<code>sqldb-umowy</code>) Service Bus / Kafka i worker Outboxa to zbędny koszt utrzymania i opóźnienie dowiezienia wartości Skarbnikowi.</p>
+        </div>
+        <div class="mini-card">
+          <h3>Brak osobnego serwisu i bazy audytu</h3>
+          <p>Przy 8 905 wpisach cienki Read Side (<code>NoTracking</code> + izolacja <code>OrganizationId</code>) odpowiada w ~300–400 ms bez duplikowania danych i dodatkowej infrastruktury.</p>
+        </div>
+        <div class="mini-card">
+          <h3>Brak Sagi i archiwum wieloletniego</h3>
+          <p>Dopóki Umowy i Harmonogram leżą w jednej bazie, wystarczy lokalny ACID. Zamiast budować na zapas, obecne API już ukrywa <code>dbo.AuditLog</code> i ma pole <code>consistencyStatus</code> pod rozwój przyrostowy.</p>
+        </div>
+      </div>
+    </section>
 
     <p class="footer-note">
       Publink Senior Product Engineer · Materiał do <code>ARCHITECTURE.md</code> (offline HTML)
