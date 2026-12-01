@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Publink — Research: Kontrola RIO z perspektywy Skarbnika JST</title>
+<style>
+  :root {
+    --navy: #14225b;
+    --navy-light: #1e3282;
+    --blue: #2f6bff;
+    --blue-soft: #e8efff;
+    --bg: #f4f7fc;
+    --card: #ffffff;
+    --text: #1b2437;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --amber: #d97706;
+    --amber-bg: #fef3c7;
+    --red: #dc2626;
+    --red-bg: #fee2e2;
+    --green: #059669;
+    --green-bg: #d1fae5;
+    --purple: #7c3aed;
+    --purple-bg: #ede9fe;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.58;
+    padding-bottom: 64px;
+  }
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, #1d3587 100%);
+    color: #fff;
+    padding: 36px 32px 28px;
+    border-bottom: 4px solid var(--blue);
+  }
+  .container { max-width: 1320px; margin: 0 auto; padding: 0 24px; }
+  header .sub { color: #a5b8f3; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; }
+  header h1 { font-size: 28px; margin: 6px 0 8px; font-weight: 700; }
+  header p { color: #dbe5ff; max-width: 860px; font-size: 15px; }
+  nav.tabs {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 2px 6px rgba(20,34,91,0.04);
+  }
+  nav.tabs .container { display: flex; gap: 6px; overflow-x: auto; padding: 10px 24px; }
+  nav.tabs button {
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all .15s;
+  }
+  nav.tabs button:hover { background: var(--bg); color: var(--navy); }
+  nav.tabs button.active { background: var(--blue-soft); color: var(--navy); border-color: #c7d9ff; }
+  section.tab-panel { display: none; padding-top: 28px; }
+  section.tab-panel.active { display: block; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    border-left: 4px solid var(--blue);
+  }
+  .kpi.kpi-red { border-left-color: var(--red); }
+  .kpi.kpi-amber { border-left-color: var(--amber); }
+  .kpi.kpi-green { border-left-color: var(--green); }
+  .kpi .lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+  .kpi .val { font-size: 20px; font-weight: 700; color: var(--navy); margin: 4px 0 4px; }
+  .kpi .hint { font-size: 12.5px; color: #475569; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 18px; color: var(--navy); margin-bottom: 12px; }
+  .card h3 { font-size: 15px; color: var(--navy); margin: 16px 0 8px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+
+  .callout {
+    padding: 14px 16px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    border: 1px solid;
+  }
+  .callout-red { background: var(--red-bg); border-color: #fecaca; color: #7f1d1d; }
+  .callout-amber { background: var(--amber-bg); border-color: #fde68a; color: #78350f; }
+  .callout-blue { background: var(--blue-soft); border-color: #bfdbfe; color: #1e3a8a; }
+  .callout-green { background: var(--green-bg); border-color: #a7f3d0; color: #064e3b; }
+  .callout strong { display: block; margin-bottom: 4px; font-size: 14.5px; }
+
+  ul.styled { padding-left: 20px; font-size: 13.8px; color: #334155; }
+  ul.styled li { margin-bottom: 6px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.2px; }
+  th, td { padding: 9px 11px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { background: #f8fafc; font-weight: 600; color: var(--navy); }
+  tr:hover { background: #f8fafc; }
+  code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #0f172a; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .b-red { background: var(--red-bg); color: #991b1b; }
+  .b-amber { background: var(--amber-bg); color: #92400e; }
+  .b-blue { background: var(--blue-soft); color: var(--navy); }
+  .b-green { background: var(--green-bg); color: #065f46; }
+  .b-purple { background: var(--purple-bg); color: #5b21b6; }
+
+  .flag-card {
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--red);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: #fff;
+  }
+  .flag-card.med { border-left-color: var(--amber); }
+  .flag-card h4 { font-size: 14.5px; color: var(--navy); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+  .flag-card p { font-size: 13px; color: #334155; margin-bottom: 8px; }
+  .flag-db {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12.2px;
+    color: #1e293b;
+  }
+
+  .timeline {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+    margin: 14px 0;
+  }
+  .tl-step {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--blue);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .tl-step .num { font-size: 11px; font-weight: 700; color: var(--blue); text-transform: uppercase; }
+  .tl-step .ttl { font-size: 14px; font-weight: 700; color: var(--navy); margin: 3px 0 4px; }
+  .tl-step p { font-size: 12.2px; color: #475569; }
+
+  .sources { font-size: 12px; color: var(--muted); columns: 2; column-gap: 24px; padding-left: 18px; }
+  .sources li { margin-bottom: 4px; word-break: break-all; }
+  .sources a { color: var(--navy-light); text-decoration: none; }
+  .sources a:hover { text-decoration: underline; }
+  @media (max-width: 768px) { .sources { columns: 1; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="sub">Publink · Senior Product Engineer · Research Domenowy (Perplexity + Analiza Bazy)</div>
+    <h1>Kontrola RIO w JST — czego naprawdę potrzebuje Skarbnik?</h1>
+    <p>Opracowanie praktyki kontroli Regionalnych Izb Obrachunkowych (RIO) w gminach i powiatach w obszarze umów, aneksów, zaangażowania budżetowego, kontrasygnaty i Centralnego Rejestru Umów (CRU 2026) — z bezpośrednim przełożeniem na dane w <code>sqldb-umowy-dev</code> i decyzje produktowe dla naszego MVP.</p>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="container">
+    <button class="active" data-tab="context">1. Kontrola RIO i Rola Skarbnika</button>
+    <button data-tab="redflags">2. Red Flags RIO → Nasza Baza</button>
+    <button data-tab="cru">3. CRU 2026 i Wyłączenia Jawności</button>
+    <button data-tab="evidence">4. Pakiet Dowodowy do Akt Kontroli</button>
+    <button data-tab="mvp">5. Przełożenie na MVP i 3 Decyzje</button>
+  </div>
+</nav>
+
+<main class="container">
+
+  <!-- TAB 1 -->
+  <section id="tab-context" class="tab-panel active">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="lbl">Typowy okres kontroli</div>
+        <div class="val">1–2 lata + bieżący</div>
+        <div class="hint">Kontrola kompleksowa obejmuje zwykle ostatnie zamknięte lata budżetowe i próbkę roku bieżącego.</div>
+      </div>
+      <div class="kpi kpi-red">
+        <div class="lbl">Ryzyko osobiste Skarbnika</div>
+        <div class="val">Dyscyplina FP</div>
+        <div class="hint">Odpowiedzialność indywidualna z art. 54 u.f.p. i ustawy o naruszeniu dyscypliny finansów publicznych.</div>
+      </div>
+      <div class="kpi kpi-amber">
+        <div class="lbl">Zasada kontroli RIO</div>
+        <div class="val">Spójny łańcuch</div>
+        <div class="hint">RIO bada ciągłość: Plan → Umowa → Kontrasygnata → Zaangażowanie → Aneks → Faktura → Zapłata.</div>
+      </div>
+      <div class="kpi kpi-green">
+        <div class="lbl">Jak dobierają próbę?</div>
+        <div class="val">Wartość i Ryzyko</div>
+        <div class="hint">Największe kwoty, umowy wieloletnie, aneksy, wydatki z końca roku. 1 błąd = rozszerzenie próby!</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Łańcuch, który weryfikuje inspektor RIO</h2>
+      <p style="font-size:14px; color:#334155;">
+        Inspektor RIO <strong>nie sprawdza tylko tego, czy umowa ma podpis</strong>. Sprawdza, czy cały cykl życia zobowiązania tworzy spójny, chronologiczny ciąg dowodowy — i czy ktoś nie „poprawiał historii” wstecz:
+      </p>
+      <div class="timeline">
+        <div class="tl-step">
+          <div class="num">Krok 1</div>
+          <div class="ttl">Plan / WPF</div>
+          <p>Czy w <strong>dniu podpisania</strong> umowy (i każdego aneksu!) były środki w konkretnym paragrafie?</p>
+        </div>
+        <div class="tl-step">
+          <div class="num">Krok 2</div>
+          <div class="ttl">Umowa + Kontrasygnata</div>
+          <p>Art. 46 ust. 3 u.s.g.: umowa i aneks zwiększający kwotę wymagają kontrasygnaty Skarbnika.</p>
+        </div>
+        <div class="tl-step">
+          <div class="num">Krok 3</div>
+          <div class="ttl">Zaangażowanie + CRU</div>
+          <p>Umowa tworzy zaangażowanie <strong>wcześniej niż faktura</strong>. Od VII 2026 także publikacja w CRU (30 dni).</p>
+        </div>
+        <div class="tl-step">
+          <div class="num">Krok 4</div>
+          <div class="ttl">Aneksy i Harmonogram</div>
+          <p>Czy aneks podpisano <strong>przed</strong> wykonaniem prac? Czy nie omija PZP ani limitu rocznego?</p>
+        </div>
+        <div class="tl-step">
+          <div class="num">Krok 5</div>
+          <div class="ttl">Faktura i Zapłata</div>
+          <p>Czy kwota faktur nie przekracza umowy, czy zapłacono w terminie (brak zobowiązań wymagalnych)?</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Kim jest Skarbnik w trakcie kontroli RIO?</h2>
+        <ul class="styled">
+          <li><strong>Główny księgowy budżetu (art. 54 u.f.p.):</strong> odpowiada za kontrolę wstępną operacji tworzących zobowiązania, zgodność z planem finansowym, ewidencję zaangażowania i sprawozdawczość.</li>
+          <li><strong>Kontrasygnata to nie pieczątka:</strong> Skarbnik potwierdza dostępność środków i legalność finansową. Jeśli aneks zwiększa wynagrodzenie lub zmienia okres na wieloletni (WPF), wymaga osobnej kontrasygnaty!</li>
+          <li><strong>Odpowiedzialność jest indywidualna:</strong> RIO ustala dokładnie, <em>kto</em> podpisał, <em>kto</em> zaakceptował, <em>kto</em> zmienił kwotę lub klasyfikację i <em>kiedy</em>. Dlatego dla Skarbnika <strong>„kto i kiedy co ruszał” to bezpośrednio kwestia jego osobistej ochrony prawnej</strong>.</li>
+          <li><strong>Praca pod presją czasu:</strong> podczas kontroli inspektor wyznacza próbę (np. 20 konkretnych umów po numerach albo wszystkie aneksy z 2025 r.) i daje krótki termin na dostarczenie kompletu wyjaśnień i wydruków.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Najczęstsze zarzuty w wystąpieniach pokontrolnych RIO</h2>
+        <ul class="styled">
+          <li><strong>Brak kontrasygnaty Skarbnika</strong> pod umową lub pod aneksem zwiększającym wartość/zakres.</li>
+          <li><strong>Zaciągnięcie zobowiązania ponad plan</strong> w konkretnym paragrafie (nie wystarczy, że środki dopisano później!).</li>
+          <li><strong>Aneksowanie po wykonaniu prac</strong> (następcze legalizowanie wydatku) lub brak określonej maksymalnej wartości zobowiązania.</li>
+          <li><strong>Błędy klasyfikacji budżetowej</strong> (zły dział/rozdział/paragraf, np. usługa vs zakup, remont vs inwestycja) oraz brak aktualizacji zaangażowania po aneksie.</li>
+          <li><strong>Rozbieżności między rejestrem umów a fakturami i księgami</strong> oraz nieterminowe płatności tworzące zobowiązania wymagalne i odsetki.</li>
+          <li><strong>Nieformalne zmiany harmonogramu płatności</strong> (np. przesunięcie płatności na kolejny rok budżetowy bez aneksu i korekty WPF).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2 -->
+  <section id="tab-redflags" class="tab-panel">
+    <div class="callout callout-red">
+      <strong>Dlaczego ta zakładka jest kluczowa dla naszego MVP?</strong>
+      Skarbnik, który dostaje zapowiedź kontroli RIO, nie chce przeglądać 8 905 technicznych wierszy EF Core. Chce <strong>błyskawicznie wyłapać „red flags”</strong> (zanim zrobi to inspektor!) i dla każdej wytypowanej umowy mieć pełny, chronologiczny obraz zmian. Poniżej mapujemy realne red flags z praktyki RIO na to, co fizycznie mamy w <code>sqldb-umowy-dev</code>.
+    </div>
+
+    <div class="grid-2">
+      <div class="flag-card">
+        <h4>1. Usunięcie umowy, aneksu, faktury lub załącznika <span class="badge b-red">Krytyczny Red Flag</span></h4>
+        <p>Dla kontrolera RIO usunięcie wpisu lub podmiana pliku umowy/protokołu bez śladu to sygnał alarmowy nr 1 (art. 68–71 u.f.p. — kontrola zarządcza i wiarygodność ewidencji).</p>
+        <div class="flag-db">
+          <strong>W naszej bazie:</strong> 490 soft-deletów ukrytych jako <code>Type=3 (Modified)</code> ze zmianą <code>DeletedDate</code> (37 umów, 27 aneksów, 308 plików, 118 faktur) + 171 hard-deletów (<code>Type=2</code>) na <code>PaymentSchedule</code> i <code>ContractFunding</code>!
+        </div>
+      </div>
+
+      <div class="flag-card">
+        <h4>2. Zmiana kwoty umowy / aneksu / harmonogramu <span class="badge b-red">Krytyczny Red Flag</span></h4>
+        <p>Szczególnie podejrzana, gdy kwota rośnie po zawarciu, po terminie realizacji albo jest „dopasowywana” pod sumę już wystawionych faktur.</p>
+        <div class="flag-db">
+          <strong>W naszej bazie:</strong> Zmiany <code>ContractGrossValue</code> / <code>ContractNetValue</code> w <code>ContractHeader (1)</code> i <code>AnnexChange (3 — 2-hop!)</code>, <code>PaymentValue</code> w <code>PaymentSchedule (6)</code> oraz <code>Value</code> w <code>ContractFunding (7)</code> i <code>Obligations (14)</code>.
+        </div>
+      </div>
+
+      <div class="flag-card">
+        <h4>3. Zmiana dat zawarcia, obowiązywania lub płatności <span class="badge b-red">Krytyczny Red Flag</span></h4>
+        <p>Antydatowanie umowy po rozpoczęciu prac albo przesuwanie <code>PaymentDueDate</code> po powstaniu opóźnienia (ukrywanie zobowiązań wymagalnych i odsetek).</p>
+        <div class="flag-db">
+          <strong>W naszej bazie:</strong> W ostatnich 2 000 wpisach <code>ConclusionDate</code> (61x), <code>TerminationDate</code> (43x) i <code>EffectiveDate</code> (25x) są w TOP 10 najczęściej zmienianych pól!
+        </div>
+      </div>
+
+      <div class="flag-card">
+        <h4>4. Brak akceptacji Skarbnika / Zastępstwa (Impersonacja) <span class="badge b-red">Krytyczny Red Flag</span></h4>
+        <p>RIO sprawdza, czy zmiany finansowe miały wstępną kontrolę głównego księgowego oraz kto faktycznie klikał (zakaz współdzielonych kont, jasny ślad upoważnień).</p>
+        <div class="flag-db">
+          <strong>W naszej bazie:</strong> <code>DocumentApprovalEvent (ET=19)</code> zapisuje akcje akceptacji wraz z <code>ImpersonatedUserId</code>, a w <code>ContractHeader</code> jest pole <code>ApprovalStatus</code> i <code>FundsSecured</code>.
+        </div>
+      </div>
+
+      <div class="flag-card med">
+        <h4>5. Zmiana kontrahenta, klasyfikacji budżetowej lub PZP <span class="badge b-amber">Wysokie ryzyko</span></h4>
+        <p>Zmiana paragrafu po zaksięgowaniu faktury (obejście przekroczenia planu) albo podmiana kontrahenta / podstawy PZP bez formalnego aneksu.</p>
+        <div class="flag-db">
+          <strong>W naszej bazie:</strong> <code>ContractorId</code>, <code>ProcurementBasisId</code> w <code>ContractHeader (1)</code>, <code>DocumentBudgetPosition (ET=18)</code> oraz <code>Obligations (ET=14)</code>.
+        </div>
+      </div>
+
+      <div class="flag-card med">
+        <h4>6. Publikacje CRU, wycofania i wyłączenia jawności <span class="badge b-amber">Wysokie ryzyko (2026+)</span></h4>
+        <p>Zmiana umowy <em>po</em> publikacji w CRU bez aktualizacji wpisu, wycofanie publikacji albo nieuzasadnione utajnienie całej umowy zamiast konkretnych danych.</p>
+        <div class="flag-db">
+          <strong>W naszej bazie:</strong> <code>CruPublications (ET=15, 387 wpisów!)</code> — m.in. <code>PublishedAt</code>, <code>IsWithdrawn</code>, <code>HasPublishedUpdate</code> — oraz <code>Disclosure (ET=17, 24 wpisy)</code>!
+        </div>
+      </div>
+
+      <div class="flag-card med">
+        <h4>7. Akcje systemowe / automatyczne vs ręczne edycje <span class="badge b-amber">Kontrola zarządcza</span></h4>
+        <p>Inspektor pyta, czy zmiana była ręczną ingerencją pracownika, pracą administratora czy automatyczną synchronizacją (np. z CRU).</p>
+        <div class="flag-db">
+          <strong>W naszej bazie:</strong> 120 wpisów pochodzi od aktorów systemowych: <code>System — aktualizacja automatyczna</code> (118) i <code>System — przejęte z CRU</code> (2). Warto wyraźnie odróżniać je w UI!
+        </div>
+      </div>
+
+      <div class="flag-card med">
+        <h4>8. Wielokrotne edycje tuż przed kontrolą / po godzinach <span class="badge b-amber">Sygnał ostrożnościowy</span></h4>
+        <p>Seria poprawek na starej umowie tuż przed zamknięciem roku, sprawozdaniem albo kontrolą RIO, albo edycje w nocy / weekendy.</p>
+        <div class="flag-db">
+          <strong>W naszej bazie:</strong> Mamy dokładny timestamp <code>CreatedDate</code> (z dokładnością do ułamka sekundy) oraz <code>CorrelationId</code> pokazujący złożoność pojedynczej operacji.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3 -->
+  <section id="tab-cru" class="tab-panel">
+    <div class="callout callout-blue">
+      <strong>Dlaczego w bazie Publinka jest tyle tabel CRU (<code>CruPublications</code>, <code>CruApiKeys</code>, <code>Disclosure</code>)?</strong>
+      Nowelizacja ustawy o finansach publicznych z 4 grudnia 2025 r. (art. 34a–34b u.f.p.) wprowadziła realny harmonogram uruchomienia <strong>Centralnego Rejestru Umów JSFP (CRU)</strong>. To jeden z najgorętszych tematów w samorządach w 2026 roku!
+    </div>
+
+    <div class="card">
+      <h2>Harmonogram i kluczowe zasady CRU (stan 2026)</h2>
+      <div class="timeline">
+        <div class="tl-step">
+          <div class="num">1 stycznia 2026</div>
+          <div class="ttl">Wejście ustawy</div>
+          <p>Wejście w życie znowelizowanych przepisów art. 34a–34b ustawy o finansach publicznych.</p>
+        </div>
+        <div class="tl-step">
+          <div class="num">1 kwietnia 2026</div>
+          <div class="ttl">Uruchomienie systemu</div>
+          <p>Dostęp do funkcjonalności CRU, zakładanie kont i kluczy API (<code>CruApiKeys</code>).</p>
+        </div>
+        <div class="tl-step">
+          <div class="num">1 lipca 2026</div>
+          <div class="ttl">Start obowiązku</div>
+          <p>Obowiązkowe raportowanie umów zawartych od tego dnia (co do zasady w terminie <strong>30 dni</strong>).</p>
+        </div>
+        <div class="tl-step">
+          <div class="num">W praktyce</div>
+          <div class="ttl">Brak progu kwotowego</div>
+          <p>Obowiązek skonstruowano szeroko — bez tradycyjnego progu wysokokwotowego, więc wolumen umów i aneksów rośnie lawinowo.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout callout-amber">
+      <strong>Aktualizacja na 2027 r. (CRU etap JST + pełny KSeF):</strong>
+      <ul class="styled" style="margin-top:6px; color:#78350f;">
+        <li><strong>CRU — etapowanie 2027:</strong> nowsze projekty/nowelizacje przewidują etapowe wejście CRU: od <strong>1.01.2027</strong> administracja rządowa, od <strong>1.07.2027</strong> JST i jednostki samorządowe (gminy, powiaty, jednostki/zakłady budżetowe, instytucje kultury, SPZOZ), od <strong>1.01.2028</strong> pozostałe JSFP. Niezależnie od finalnej daty granicznej, Publink już teraz rejestruje <code>CruPublications (ET=15)</code> i <code>Disclosure (ET=17)</code> w <code>AuditLog</code>.</li>
+        <li><strong>KSeF od 1.01.2027:</strong> obowiązkowy KSeF obejmuje już wszystkich podatników (mimo projektowanego odroczenia sankcji do końca 2027 r.). Dla Skarbnika JST oznacza to jeszcze ściślejszą kontrolę powiązania <strong>faktura ↔ umowa ↔ odbiór</strong> (w naszej bazie zmiana <code>Invoice.DocumentId</code> jest w TOP 15 najczęstszych modyfikacji!).</li>
+        <li><strong>e-Doręczenia i sprawozdawczość 2027:</strong> szersze elektroniczne przekazywanie sprawozdań i korelacja danych między rejestrem umów, KSeF, zaangażowaniem i księgami.</li>
+      </ul>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Co sprawdza RIO i NIK w kontekście CRU?</h2>
+        <ul class="styled">
+          <li><strong>Kompletność:</strong> czy wszystkie umowy z rejestru zaangażowania i faktur trafiły do CRU (brak pominiętych umów).</li>
+          <li><strong>Rozróżnienie dat:</strong> data podpisania umowy ≠ data wprowadzenia do systemu ≠ data faktycznej publikacji w CRU.</li>
+          <li><strong>Aktualizacje po aneksach:</strong> czy po zmianie wartości/terminu zaktualizowano wpis w CRU (w bazie flaga <code>HasPublishedUpdate</code> i zdarzenia na <code>CruPublications</code>!).</li>
+          <li><strong>Historia korekt:</strong> nie wolno nadpisywać starej wartości bez zachowania śladu — trzeba móc odtworzyć kwotę pierwotną, każdą zmianę i kwotę aktualną.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Wyłączenia jawności (<code>dbo.Disclosure</code>)</h2>
+        <ul class="styled">
+          <li>Nie wolno „z automatu” utajniać całej umowy — wyłączenie musi dotyczyć konkretnego zakresu (<code>Scope</code>) i mieć podstawę prawną (<code>Basis</code>, <code>ExcludingAuthority</code>).</li>
+          <li>Samo oświadczenie kontrahenta o „tajemnicy przedsiębiorstwa” nie wystarcza — JST musi udokumentować własną ocenę i podstawę prawną.</li>
+          <li>RIO i NIK szczególnie kwestionują ukrywanie wartości umowy lub nazwy przedsiębiorcy bez przesłanek ustawowych.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4 -->
+  <section id="tab-evidence" class="tab-panel">
+    <div class="card">
+      <h2>Jak Skarbnik przekazuje dowody inspektorowi RIO?</h2>
+      <div class="callout callout-amber">
+        <strong>Kluczowa obserwacja z researchu:</strong>
+        Zwykły zrzut ekranu (screenshot) z tabeli bez historii wartości „przed → po”, identyfikatora użytkownika, znacznika czasu i informacji o zakresie filtrów <strong>ma minimalną wartość dowodową</strong> w aktach kontroli RIO.
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <h3>Co MUSI zawierać raport ścieżki audytowej dla RIO:</h3>
+          <ul class="styled">
+            <li><strong>Identyfikacja dokumentu:</strong> numer umowy (nie tylko GUID!), przedmiot, kontrahent, ewentualny numer aneksu.</li>
+            <li><strong>Kto:</strong> imienny identyfikator / e-mail użytkownika (lub wyraźne oznaczenie akcji systemowej / zastępstwa).</li>
+            <li><strong>Kiedy:</strong> pełna data i godzina operacji (chronologicznie).</li>
+            <li><strong>Co dokładnie:</strong> rodzaj operacji (utworzenie, edycja, <strong>usunięcie</strong>, przywrócenie, załącznik, publikacja CRU) + <strong>nazwa pola po polsku</strong> + <strong>wartość poprzednia → wartość nowa</strong>.</li>
+            <li><strong>Kontekst operacji:</strong> powiązanie zmian z jednego zapisu (<code>CorrelationId</code>) oraz odniesienie do dokumentu źródłowego (np. aneks).</li>
+            <li><strong>Metadane samego eksportu:</strong> kiedy wygenerowano raport, dla jakiej organizacji, <strong>jakie filtry były aktywne</strong> (czy to pełna historia, czy wycinek za dany rok/umowę!).</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Preferowane formaty przekazania do akt kontroli:</h3>
+          <table>
+            <thead><tr><th>Format</th><th>Do czego służy podczas kontroli RIO</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>CSV / XLSX</strong></td>
+                <td>Dla inspektora do analizy masowej, filtrowania w Excelu i uzgadniania z rejestrem faktur / zaangażowania (warto pamiętać o UTF-8 BOM, żeby polskie znaki otwierały się poprawnie w polskim Excelu!).</td>
+              </tr>
+              <tr>
+                <td><strong>Widok do druku / PDF</strong></td>
+                <td>Jako utrwalony, czytelny załącznik do protokołu kontroli dla konkretnej umowy (z nagłówkiem: numer umowy, zakres dat, data wygenerowania raportu).</td>
+              </tr>
+              <tr>
+                <td><strong>Odczyt na żywo (read-only)</strong></td>
+                <td>Czasem inspektor siada ze Skarbnikiem przy ekranie i prosi: <em>„Pokażcie mi historię umowy nr X i wszystkie usunięcia w 2025 roku”</em>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5 -->
+  <section id="tab-mvp" class="tab-panel">
+    <div class="card">
+      <h2>Przełożenie researchu RIO na konkretne decyzje produktowe MVP</h2>
+      <p style="font-size:14px; color:#334155; margin-bottom:14px;">
+        Pamiętasz wymóg z PDF? <em>„W README wymień: 3 decyzje, których zadanie nie wymuszało a które podjąłeś, każdą uzasadnioną wartością dla skarbnika lub biznesu, nie elegancją techniczną. Napisz też, co świadomie odpuściłeś i dlaczego.”</em>
+        Ten research daje nam <strong>silne, niepodważalne uzasadnienia biznesowe</strong> — zobacz jak to się spina:
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Potrzeba Skarbnika pod kontrolę RIO</th>
+            <th>Realia naszej bazy (<code>sqldb-umowy-dev</code>)</th>
+            <th>Konkretny pomysł do MVP (kandydat do decyzji w README)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Pełna historia umowy razem z aneksami</strong> (kontrola spójnego łańcucha dokumentów)</td>
+            <td><code>AnnexChange (3)</code>, część <code>PaymentSchedule (6)</code> i <code>File (4)</code> mają <code>ParentId = AnnexId</code> (2-hop!), a nie <code>ContractId</code>.</td>
+            <td><strong>Wyszukiwanie po numerze/przedmiocie umowy + pełne drzewo 2-hop</strong>: Skarbnik wpisuje numer umowy (nie GUID!) i dostaje kompletną oś czasu umowy wraz z jej aneksami, zmianami kwot, harmonogramem, fakturami i CRU.</td>
+          </tr>
+          <tr>
+            <td><strong>Natychmiastowe wyłapanie Red Flags</strong> przed inspektorem RIO</td>
+            <td>490 usunięć ukrytych jako <code>Type=3 (Modified)</code> z <code>DeletedDate</code>; zmiany kwot/dat wymieszane z technicznym szumem i 195 wpisami <code>Type=0</code>.</td>
+            <td><strong>Semantyczna klasyfikacja zdarzeń + szybkie filtry kontrolne („Red Flags”)</strong>: wykrywanie soft-deletów jako „Usunięto”, wyróżnienie zmian finansowych (kwoty/harmonogram/finansowanie) i zmian dat, odfiltrowanie szumu <code>Type=0</code>, wyraźne oznaczenie akcji systemowych vs ludzi.</td>
+          </tr>
+          <tr>
+            <td><strong>Czytelny obraz „co zrobiono” zamiast technicznych wierszy EF Core</strong></td>
+            <td>1 272 operacji ma wiele wierszy pod jednym <code>CorrelationId</code>; surowe nazwy kolumn po angielsku (<code>ContractGrossValue</code>, <code>FundsSecured</code>).</td>
+            <td><strong>Grupowanie po <code>CorrelationId</code> + polskie etykiety pól i czytelny diff „przed → po”</strong> (z rozwiązywaniem ID kontrahentów/umów tam, gdzie to możliwe).</td>
+          </tr>
+          <tr>
+            <td><strong>Przekazanie dowodu do akt kontroli RIO</strong> (nie sam screenshot!)</td>
+            <td>Brak mechanizmu raportowego w bazie — tylko surowe tabele.</td>
+            <td><strong>Eksport do CSV (UTF-8 BOM pod Excel) i/lub widok do druku PDF</strong> z metadanymi raportu (organizacja, aktywne filtry, zakres dat, timestamp wygenerowania).</td>
+          </tr>
+          <tr>
+            <td><strong>Izolacja danych JST (RODO / tajemnica skarbowa)</strong></td>
+            <td>58 różnych <code>OrganizationId</code> w jednej tabeli <code>AuditLog</code>.</td>
+            <td><strong>Wymuszony kontekst organizacji (<code>OrganizationId</code>)</strong> na każdym zapytaniu API + selektor organizacji w UI (w README: świadomie odpuściliśmy pełne SSO/RBAC, symulujemy kontekst tenanta).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Źródła z researchu (30 cytowań: BIP RIO, Sejm, MF, opracowania prawne)</h2>
+      <ol class="sources">
+        <li><a href="https://bip.lodz.rio.gov.pl/artykul/160/981/gm-gomunice-kontrola-kompleksowa-przeprowadzona-przez-rio-w-lodzi-w-i-polroczu-2003-roku" target="_blank" rel="noopener">https://bip.lodz.rio.gov.pl/artykul/160/981/gm-gomunice-kontrola-kompleksowa-przeprowadzona-przez-rio-w-lodzi-w-i-polroczu-2003-roku</a></li><li><a href="https://bip.lodz.rio.gov.pl/artykul/161/1010/m-gm-warta-kontrola-kompleksowa-przeprowadzona-przez-rio-w-lodzi-w-ii-polroczu-2002-roku" target="_blank" rel="noopener">https://bip.lodz.rio.gov.pl/artykul/161/1010/m-gm-warta-kontrola-kompleksowa-przeprowadzona-przez-rio-w-lodzi-w-ii-polroczu-2002-roku</a></li><li><a href="https://bip-docrepo-api.bialystok.rio.gov.pl/api/files/9019" target="_blank" rel="noopener">https://bip-docrepo-api.bialystok.rio.gov.pl/api/files/9019</a></li><li><a href="https://bip.lodz.rio.gov.pl/attachments/download/1203" target="_blank" rel="noopener">https://bip.lodz.rio.gov.pl/attachments/download/1203</a></li><li><a href="https://bip-docrepo-api.bialystok.rio.gov.pl/api/files/9333" target="_blank" rel="noopener">https://bip-docrepo-api.bialystok.rio.gov.pl/api/files/9333</a></li><li><a href="https://bip-docrepo-api.krakow.rio.gov.pl/api/files/9127" target="_blank" rel="noopener">https://bip-docrepo-api.krakow.rio.gov.pl/api/files/9127</a></li><li><a href="https://bip.wroclaw.rio.gov.pl/dokumenty/wystapienia_pokontrolne/2023/234K049K23.pdf" target="_blank" rel="noopener">https://bip.wroclaw.rio.gov.pl/dokumenty/wystapienia_pokontrolne/2023/234K049K23.pdf</a></li><li><a href="https://bip.lodz.rio.gov.pl/artykul/xml/159/920/1" target="_blank" rel="noopener">https://bip.lodz.rio.gov.pl/artykul/xml/159/920/1</a></li><li><a href="http://lublin.rio.gov.pl/?p=document&amp;action=save&amp;id=9811&amp;bar_id=2089" target="_blank" rel="noopener">http://lublin.rio.gov.pl/?p=document&amp;action=save&amp;id=9811&amp;bar_id=2089</a></li><li><a href="https://bip-docrepo-api.bialystok.rio.gov.pl/api/files/2515" target="_blank" rel="noopener">https://bip-docrepo-api.bialystok.rio.gov.pl/api/files/2515</a></li><li><a href="https://lexlege.pb.pl/ustawa-o-finansach-publicznych/art-34a/" target="_blank" rel="noopener">https://lexlege.pb.pl/ustawa-o-finansach-publicznych/art-34a/</a></li><li><a href="https://www.gov.pl/attachment/38868fb4-1833-4738-a5ec-56306c53b07b" target="_blank" rel="noopener">https://www.gov.pl/attachment/38868fb4-1833-4738-a5ec-56306c53b07b</a></li><li><a href="https://www.gov.pl/attachment/821aff73-3ba7-44f6-bd88-35d4c8846175" target="_blank" rel="noopener">https://www.gov.pl/attachment/821aff73-3ba7-44f6-bd88-35d4c8846175</a></li><li><a href="https://sejm.gov.pl/INT10.nsf/klucz/ATTDTZJB8/$FILE/i16788-o1.pdf" target="_blank" rel="noopener">https://sejm.gov.pl/INT10.nsf/klucz/ATTDTZJB8/$FILE/i16788-o1.pdf</a></li><li><a href="https://www.gov.pl/web/finanse/rzad-przyjal-projekt-ustawy-o-centralnym-rejestrze-umow-jednostek-sektora-finansow-publicznych-cru-jsfp" target="_blank" rel="noopener">https://www.gov.pl/web/finanse/rzad-przyjal-projekt-ustawy-o-centralnym-rejestrze-umow-jednostek-sektora-finansow-publicznych-cru-jsfp</a></li><li><a href="https://ujk.edu.pl/wp-content/uploads/2026/03/CRU-ustawa-projekt-rozporzadzenia-11.03.2026.pdf" target="_blank" rel="noopener">https://ujk.edu.pl/wp-content/uploads/2026/03/CRU-ustawa-projekt-rozporzadzenia-11.03.2026.pdf</a></li><li><a href="https://127ai.pl/poradniki/centralny-rejestr-umow-jsfp-art-34a-ufp-2026-co-wpisywac-terminy/" target="_blank" rel="noopener">https://127ai.pl/poradniki/centralny-rejestr-umow-jsfp-art-34a-ufp-2026-co-wpisywac-terminy/</a></li><li><a href="https://www.deloitte.com/pl/pl/services/tax/perspectives/strefa-samorzadu/centralny-rejestr-umow-nowe-obowiazki-dla-jst.html" target="_blank" rel="noopener">https://www.deloitte.com/pl/pl/services/tax/perspectives/strefa-samorzadu/centralny-rejestr-umow-nowe-obowiazki-dla-jst.html</a></li><li><a href="https://finansepubliczne.pl/2026/02/26/centralny-rejestr-umow-jsfp/" target="_blank" rel="noopener">https://finansepubliczne.pl/2026/02/26/centralny-rejestr-umow-jsfp/</a></li><li><a href="https://frdl.org.pl/szkolenia-otwarte-online-i-stacjonarne/finanse-rachunkowosc-podatki/cru-3" target="_blank" rel="noopener">https://frdl.org.pl/szkolenia-otwarte-online-i-stacjonarne/finanse-rachunkowosc-podatki/cru-3</a></li><li><a href="https://api.sejm.gov.pl/eli/acts/DU/2024/104/text.html" target="_blank" rel="noopener">https://api.sejm.gov.pl/eli/acts/DU/2024/104/text.html</a></li><li><a href="https://api.sejm.gov.pl/eli/acts/DU/2025/1484/text.pdf" target="_blank" rel="noopener">https://api.sejm.gov.pl/eli/acts/DU/2025/1484/text.pdf</a></li><li><a href="https://grunwald.biuletyn.net/fls/bip_pliki/2015_03/BIPF5119F7324E20DZ/Wystapienie_pokontrolne_RIO.pdf" target="_blank" rel="noopener">https://grunwald.biuletyn.net/fls/bip_pliki/2015_03/BIPF5119F7324E20DZ/Wystapienie_pokontrolne_RIO.pdf</a></li><li><a href="https://psz.praca.gov.pl/documents/67976/5086374/Ustawa+o+odpowiedzialno%C5%9Bci+za+naruszenie+dyscypliny+finans%C3%B3w+publicznych.pdf/2d979699-ebc5-4489-a410-17478f5bee26?t=1737966730787" target="_blank" rel="noopener">https://psz.praca.gov.pl/documents/67976/5086374/Ustawa+o+odpowiedzialno%C5%9Bci+za+naruszenie+dyscypliny+finans%C3%B3w+publicznych.pdf/2d979699-ebc5-4489-a410-17478f5bee26?t=1737966730787</a></li><li><a href="https://www.portaloswiatowy.pl/finanse-i-rachunkowosc/ustawa-z-17-grudnia-2004-r.-o-odpowiedzialnosci-za-naruszenie-dyscypliny-finansow-publicznych-tekst-jedn.-dz.u.-z-2024-r.-poz.-104-9752.html" target="_blank" rel="noopener">https://www.portaloswiatowy.pl/finanse-i-rachunkowosc/ustawa-z-17-grudnia-2004-r.-o-odpowiedzialnosci-za-naruszenie-dyscypliny-finansow-publicznych-tekst-jedn.-dz.u.-z-2024-r.-poz.-104-9752.html</a></li><li><a href="https://www.gov.pl/web/finanse/dyscyplina-finansow-publicznych" target="_blank" rel="noopener">https://www.gov.pl/web/finanse/dyscyplina-finansow-publicznych</a></li><li><a href="https://www.gops.lipnicamurowana.pl/wp-content/uploads/2026/11/finanse-publiczne.pdf" target="_blank" rel="noopener">https://www.gops.lipnicamurowana.pl/wp-content/uploads/2026/11/finanse-publiczne.pdf</a></li><li><a href="https://www.gov.pl/web/finanse/akty-prawne-kontrola-zarzadcza" target="_blank" rel="noopener">https://www.gov.pl/web/finanse/akty-prawne-kontrola-zarzadcza</a></li><li><a href="https://eli.gov.pl/api/acts/DU/2019/1440/text/O/D20191440.pdf" target="_blank" rel="noopener">https://eli.gov.pl/api/acts/DU/2019/1440/text/O/D20191440.pdf</a></li><li><a href="https://eli.gov.pl/api/acts/DU/2005/114/text.html" target="_blank" rel="noopener">https://eli.gov.pl/api/acts/DU/2005/114/text.html</a></li>
+      </ol>
+    </div>
+  </section>
+
+</main>
+
+<script>
+document.querySelectorAll('nav.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('section.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+</script>
+</body>
+</html>

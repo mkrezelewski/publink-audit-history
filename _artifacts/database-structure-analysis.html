@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Publink — Analiza struktury bazy danych (sqldb-umowy-dev)</title>
+<style>
+  :root {
+    --navy: #14225b;
+    --navy-light: #1e3282;
+    --blue: #2f6bff;
+    --blue-soft: #e8efff;
+    --bg: #f4f7fc;
+    --card: #ffffff;
+    --text: #1b2437;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --amber: #d97706;
+    --amber-bg: #fef3c7;
+    --red: #dc2626;
+    --red-bg: #fee2e2;
+    --green: #059669;
+    --green-bg: #d1fae5;
+    --purple: #7c3aed;
+    --purple-bg: #ede9fe;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding-bottom: 64px;
+  }
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, #1d3587 100%);
+    color: #fff;
+    padding: 36px 32px 28px;
+    border-bottom: 4px solid var(--blue);
+  }
+  .container { max-width: 1360px; margin: 0 auto; padding: 0 24px; }
+  header .sub { color: #a5b8f3; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; }
+  header h1 { font-size: 28px; margin: 6px 0 8px; font-weight: 700; }
+  header p { color: #dbe5ff; max-width: 840px; font-size: 15px; }
+  nav.tabs {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 2px 6px rgba(20,34,91,0.04);
+  }
+  nav.tabs .container { display: flex; gap: 6px; overflow-x: auto; padding: 10px 24px; }
+  nav.tabs button {
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all .15s;
+  }
+  nav.tabs button:hover { background: var(--bg); color: var(--navy); }
+  nav.tabs button.active { background: var(--blue-soft); color: var(--navy); border-color: #c7d9ff; }
+  section.tab-panel { display: none; padding-top: 28px; }
+  section.tab-panel.active { display: block; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  }
+  .kpi .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+  .kpi .val { font-size: 26px; font-weight: 700; color: var(--navy); margin: 4px 0 2px; }
+  .kpi .hint { font-size: 12px; color: var(--muted); }
+  .kpi.kpi-warn { border-left: 4px solid var(--amber); }
+  .kpi.kpi-danger { border-left: 4px solid var(--red); }
+  .kpi.kpi-ok { border-left: 4px solid var(--green); }
+  .kpi.kpi-blue { border-left: 4px solid var(--blue); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 18px; color: var(--navy); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .card h3 { font-size: 15px; color: var(--navy); margin: 16px 0 8px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 20px; }
+
+  .callout {
+    padding: 14px 16px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    border: 1px solid;
+  }
+  .callout-red { background: var(--red-bg); border-color: #fecaca; color: #7f1d1d; }
+  .callout-amber { background: var(--amber-bg); border-color: #fde68a; color: #78350f; }
+  .callout-blue { background: var(--blue-soft); border-color: #bfdbfe; color: #1e3a8a; }
+  .callout-green { background: var(--green-bg); border-color: #a7f3d0; color: #064e3b; }
+  .callout strong { display: block; margin-bottom: 3px; font-size: 14.5px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { background: #f8fafc; font-weight: 600; color: var(--navy); position: sticky; top: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.row-undoc { background: #fffbeb; }
+  tr:hover { background: #f8fafc; }
+  code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #0f172a; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .warn-txt { color: var(--red); font-weight: 600; }
+  .ok-txt { color: var(--green); font-weight: 600; }
+  .note-cell { font-size: 12.5px; color: #334155; max-width: 340px; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    vertical-align: middle;
+  }
+  .badge-blue { background: var(--blue-soft); color: var(--navy); }
+  .badge-amber { background: var(--amber-bg); color: #92400e; }
+  .badge-red { background: var(--red-bg); color: #991b1b; }
+  .badge-green { background: var(--green-bg); color: #065f46; }
+  .badge-purple { background: var(--purple-bg); color: #5b21b6; }
+  .pill-sm {
+    display: inline-block;
+    background: #eef2ff;
+    color: var(--navy);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    margin: 1px 2px;
+  }
+
+  /* Monthly bar chart */
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    height: 155px;
+    padding: 12px 4px 0;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border);
+  }
+  .bar-col { display: flex; flex-direction: column; align-items: center; min-width: 28px; flex: 1; }
+  .bar-val { font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+  .bar-fill { width: 100%; max-width: 26px; background: linear-gradient(180deg, var(--blue), var(--navy-light)); border-radius: 4px 4px 0 0; }
+  .bar-lbl { font-size: 10px; color: var(--muted); margin-top: 5px; transform: rotate(-35deg); transform-origin: top center; white-space: nowrap; }
+
+  /* Schema Explorer */
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+  .controls input[type="search"] {
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    min-width: 260px;
+    flex: 1;
+  }
+  .filter-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .filter-pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .table-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(390px, 1fr)); gap: 14px; }
+  .tbl-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .tbl-card.is-audited { border-top: 3px solid var(--blue); }
+  .tbl-head {
+    padding: 12px 14px;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    gap: 8px;
+  }
+  .tbl-head h4 { font-size: 14.5px; color: var(--navy); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .tbl-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .tbl-body { padding: 10px 14px; font-size: 12.5px; }
+  .tbl-body.collapsed { display: none; }
+  .col-list { list-style: none; }
+  .col-list li {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 0;
+    border-bottom: 1px dashed #f1f5f9;
+    gap: 8px;
+  }
+  .col-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 500; }
+  .col-type { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+  .fk-box { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; color: #334155; }
+
+  /* SVG Diagram */
+  .svg-wrap { overflow-x: auto; background: #fafcff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+  .checklist { list-style: none; display: grid; gap: 12px; }
+  .checklist li {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--blue);
+    border-radius: 8px;
+    padding: 12px 16px;
+  }
+  .checklist li.trap { border-left-color: var(--red); }
+  .checklist li.biz { border-left-color: var(--green); }
+  .checklist li.arch { border-left-color: var(--purple); }
+  .checklist li h4 { font-size: 14.5px; color: var(--navy); margin-bottom: 4px; }
+  .checklist li p { font-size: 13.5px; color: #334155; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="sub">Publink · Senior Product Engineer · Analiza bazy danych</div>
+    <h1>Struktura bazy <code>sqldb-umowy-dev</code> i anatomia <code>AuditLog</code></h1>
+    <p>Kompleksowa mapa 42 tabel, weryfikacja rzeczywistych danych z Azure SQL (8 905 wpisów audytu z okresu 2024-06 → 2026-11), rozbieżności względem specyfikacji z PDF oraz pułapki biznesowe i techniczne przed projektowaniem MVP dla Skarbnika pod kontrolę RIO.</p>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="container">
+    <button class="active" data-tab="overview">1. Przegląd i Interpretacja</button>
+    <button data-tab="erd">2. Mapa Domen i Relacji (ERD)</button>
+    <button data-tab="audit">3. Anatomia AuditLog</button>
+    <button data-tab="explorer">4. Eksplorator 42 Tabel</button>
+    <button data-tab="attention">5. Na co zwrócić uwagę (Pułapki i Decyzje)</button>
+  </div>
+</nav>
+
+<main class="container">
+
+  <!-- TAB 1: OVERVIEW -->
+  <section id="tab-overview" class="tab-panel active">
+    <div class="kpi-grid">
+      <div class="kpi kpi-blue">
+        <div class="lbl">Tabele w bazie</div>
+        <div class="val">42</div>
+        <div class="hint">0 widoków użytkownika, 7 domen</div>
+      </div>
+      <div class="kpi kpi-warn">
+        <div class="lbl">Fizyczne Foreign Keys</div>
+        <div class="val">7</div>
+        <div class="hint">Integralność głównie w kodzie EF Core</div>
+      </div>
+      <div class="kpi kpi-blue">
+        <div class="lbl">Wiersze w AuditLog</div>
+        <div class="val">8,905</div>
+        <div class="hint">2024-06-19 → 2026-11-30</div>
+      </div>
+      <div class="kpi kpi-ok">
+        <div class="lbl">Organizacje (Multi-tenant)</div>
+        <div class="val">58</div>
+        <div class="hint">0 NULL OrganizationId (top 1 = 61% danych)</div>
+      </div>
+      <div class="kpi kpi-danger">
+        <div class="lbl">EntityType: DB vs PDF</div>
+        <div class="val">21 vs 8</div>
+        <div class="hint">PDF pokazuje 0–7, baza ma aż do 22!</div>
+      </div>
+      <div class="kpi kpi-danger">
+        <div class="lbl">Uszkodzony JSON w PrimaryKey</div>
+        <div class="val">981</div>
+        <div class="hint">11.0% wierszy ucięte na 40 znakach!</div>
+      </div>
+      <div class="kpi kpi-ok">
+        <div class="lbl">Grupy CorrelationId</div>
+        <div class="val">1,272</div>
+        <div class="hint">operacji wielowierszowych (1 026 cross-entity)</div>
+      </div>
+      <div class="kpi kpi-warn">
+        <div class="lbl">Aktorzy (UserEmail)</div>
+        <div class="val">77</div>
+        <div class="hint">75 ludzi + 2 aktorów systemowych (120 wpisów)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Moja interpretacja domeny i architektury bazy</h2>
+      <p style="margin-bottom:14px;">
+        To produkcyjna (w wersji dev) baza modułu <strong>Rejestr Umów</strong> systemu <strong>Publink</strong> dla Jednostek Samorządu Terytorialnego (JST — gminy, powiaty, urzędy). Kontekst biznesowy zadania — <em>„Skarbnik dostał zapowiedź kontroli RIO”</em> — jest w 100% spójny z tym, co widać w schemacie:
+      </p>
+      <div class="grid-2">
+        <div>
+          <h3>1. Centralny agregat: <code>DocumentHeader</code> (TPH — Table-Per-Hierarchy)</h3>
+          <p style="font-size:13.5px; color:#334155;">
+            Zarówno <strong>Umowy</strong> (<code>DocumentType = 1</code>, 2 017 szt.), jak i <strong>Aneksy</strong> (<code>DocumentType = 2</code>, 312 szt.) żyją w jednej tabeli <code>DocumentHeader</code>. Aneks wskazuje na umowę przez <code>ParentId</code>. Zmiana warunków umowy wynikająca z aneksu jest zapisywana w osobnej tabeli <code>AnnexChange</code> (313 wierszy, <code>AnnexId → DocumentHeader.Id</code>), a także w <code>ContractChange</code> (464 wiersze).
+          </p>
+          <h3>2. Kontekst finansowo-kontrolny JST (RIO + CRU)</h3>
+          <p style="font-size:13.5px; color:#334155;">
+            Umowa to nie tylko tekst — wokół niej krążą: <strong>faktury</strong> (<code>Invoice</code>, 2 447), <strong>harmonogramy płatności</strong> (<code>PaymentSchedule</code>, 937), <strong>źródła finansowania / dotacje</strong> (<code>ContractFunding</code>, 117), <strong>zaangażowania budżetowe</strong> (<code>Obligations</code>, 206 + klasyfikacja dział/rozdział/paragraf w <code>PositionKeys</code> i <code>DocumentBudgetPosition</code>), <strong>publikacje do Centralnego Rejestru Umów</strong> (<code>CruPublications</code>, 266) oraz <strong>wyłączenia jawności</strong> (<code>Disclosure</code>, 31). Dodatkowo istnieje <strong>obieg akceptacji</strong> (<code>ApprovalFlow*</code>, <code>DocumentApprovalEvent</code>) z rolą Skarbnika i obsługą zastępstw (<code>ImpersonatedUserId</code>).
+          </p>
+        </div>
+        <div>
+          <h3>3. Jak działa <code>AuditLog</code>?</h3>
+          <p style="font-size:13.5px; color:#334155;">
+            To klasyczny <strong>EF Core SaveChanges Interceptor</strong> zapisujący w jednej transakcji SQL zmiany na encjach jako wiersze z JSON-owym diffem (<code>OldValues</code>, <code>NewValues</code>, <code>AffectedColumns</code>). Każdy <code>SaveChanges()</code> dostaje wspólny <code>CorrelationId</code> (100% wypełniony!). Dzięki temu jedna akcja biznesowa użytkownika (np. dodanie aneksu = <code>AnnexHeader</code> + <code>AnnexChange</code> + <code>ContractChange</code>) tworzy 2–3 wiersze z tym samym <code>CorrelationId</code>.
+          </p>
+          <h3>4. Dlaczego jest tylko 7 kluczy obcych (FK)?</h3>
+          <p style="font-size:13.5px; color:#334155;">
+            Baza jest projektowana w stylu <strong>application-enforced integrity</strong> (relacje trzymane w kodzie C# / EF Core, częste powiązania polimorficzne typu <code>ParentId + ParentType</code> w <code>File</code>, <code>Note</code>, <code>TagAssignment</code> oraz referencje do zewnętrznych serwisów Publinka jak <code>OrganizationId</code>, <code>UserId</code>, <code>EngagementId</code>, <code>UnitConstId</code>, <code>TaskId</code>). Dla nas oznacza to, że <strong>nie możemy zakładać istnienia rekordu docelowego przy JOIN-ach</strong> — zawsze <code>LEFT JOIN</code>!
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Aktywność w <code>AuditLog</code> w czasie (2024-06 → 2026-11)</h2>
+      <div class="bar-chart">
+        
+        <div class="bar-col" title="2024-06: 151 wpisów">
+          <div class="bar-val">151</div>
+          <div class="bar-fill" style="height:20px"></div>
+          <div class="bar-lbl">24/06</div>
+        </div>
+        <div class="bar-col" title="2024-07: 830 wpisów">
+          <div class="bar-val">830</div>
+          <div class="bar-fill" style="height:110px"></div>
+          <div class="bar-lbl">24/07</div>
+        </div>
+        <div class="bar-col" title="2024-08: 466 wpisów">
+          <div class="bar-val">466</div>
+          <div class="bar-fill" style="height:61px"></div>
+          <div class="bar-lbl">24/08</div>
+        </div>
+        <div class="bar-col" title="2024-09: 148 wpisów">
+          <div class="bar-val">148</div>
+          <div class="bar-fill" style="height:19px"></div>
+          <div class="bar-lbl">24/09</div>
+        </div>
+        <div class="bar-col" title="2024-10: 741 wpisów">
+          <div class="bar-val">741</div>
+          <div class="bar-fill" style="height:98px"></div>
+          <div class="bar-lbl">24/10</div>
+        </div>
+        <div class="bar-col" title="2024-11: 52 wpisów">
+          <div class="bar-val">52</div>
+          <div class="bar-fill" style="height:6px"></div>
+          <div class="bar-lbl">24/11</div>
+        </div>
+        <div class="bar-col" title="2024-12: 212 wpisów">
+          <div class="bar-val">212</div>
+          <div class="bar-fill" style="height:28px"></div>
+          <div class="bar-lbl">24/12</div>
+        </div>
+        <div class="bar-col" title="2025-01: 355 wpisów">
+          <div class="bar-val">355</div>
+          <div class="bar-fill" style="height:47px"></div>
+          <div class="bar-lbl">25/01</div>
+        </div>
+        <div class="bar-col" title="2025-02: 169 wpisów">
+          <div class="bar-val">169</div>
+          <div class="bar-fill" style="height:22px"></div>
+          <div class="bar-lbl">25/02</div>
+        </div>
+        <div class="bar-col" title="2025-03: 478 wpisów">
+          <div class="bar-val">478</div>
+          <div class="bar-fill" style="height:63px"></div>
+          <div class="bar-lbl">25/03</div>
+        </div>
+        <div class="bar-col" title="2025-04: 235 wpisów">
+          <div class="bar-val">235</div>
+          <div class="bar-fill" style="height:31px"></div>
+          <div class="bar-lbl">25/04</div>
+        </div>
+        <div class="bar-col" title="2025-05: 641 wpisów">
+          <div class="bar-val">641</div>
+          <div class="bar-fill" style="height:84px"></div>
+          <div class="bar-lbl">25/05</div>
+        </div>
+        <div class="bar-col" title="2025-06: 770 wpisów">
+          <div class="bar-val">770</div>
+          <div class="bar-fill" style="height:102px"></div>
+          <div class="bar-lbl">25/06</div>
+        </div>
+        <div class="bar-col" title="2025-07: 457 wpisów">
+          <div class="bar-val">457</div>
+          <div class="bar-fill" style="height:60px"></div>
+          <div class="bar-lbl">25/07</div>
+        </div>
+        <div class="bar-col" title="2025-08: 179 wpisów">
+          <div class="bar-val">179</div>
+          <div class="bar-fill" style="height:23px"></div>
+          <div class="bar-lbl">25/08</div>
+        </div>
+        <div class="bar-col" title="2025-09: 205 wpisów">
+          <div class="bar-val">205</div>
+          <div class="bar-fill" style="height:27px"></div>
+          <div class="bar-lbl">25/09</div>
+        </div>
+        <div class="bar-col" title="2025-10: 79 wpisów">
+          <div class="bar-val">79</div>
+          <div class="bar-fill" style="height:10px"></div>
+          <div class="bar-lbl">25/10</div>
+        </div>
+        <div class="bar-col" title="2025-11: 34 wpisów">
+          <div class="bar-val">34</div>
+          <div class="bar-fill" style="height:4px"></div>
+          <div class="bar-lbl">25/11</div>
+        </div>
+        <div class="bar-col" title="2025-12: 132 wpisów">
+          <div class="bar-val">132</div>
+          <div class="bar-fill" style="height:17px"></div>
+          <div class="bar-lbl">25/12</div>
+        </div>
+        <div class="bar-col" title="2026-01: 257 wpisów">
+          <div class="bar-val">257</div>
+          <div class="bar-fill" style="height:34px"></div>
+          <div class="bar-lbl">26/01</div>
+        </div>
+        <div class="bar-col" title="2026-02: 208 wpisów">
+          <div class="bar-val">208</div>
+          <div class="bar-fill" style="height:27px"></div>
+          <div class="bar-lbl">26/02</div>
+        </div>
+        <div class="bar-col" title="2026-03: 99 wpisów">
+          <div class="bar-val">99</div>
+          <div class="bar-fill" style="height:13px"></div>
+          <div class="bar-lbl">26/03</div>
+        </div>
+        <div class="bar-col" title="2026-04: 78 wpisów">
+          <div class="bar-val">78</div>
+          <div class="bar-fill" style="height:10px"></div>
+          <div class="bar-lbl">26/04</div>
+        </div>
+        <div class="bar-col" title="2026-05: 137 wpisów">
+          <div class="bar-val">137</div>
+          <div class="bar-fill" style="height:18px"></div>
+          <div class="bar-lbl">26/05</div>
+        </div>
+        <div class="bar-col" title="2026-06: 206 wpisów">
+          <div class="bar-val">206</div>
+          <div class="bar-fill" style="height:27px"></div>
+          <div class="bar-lbl">26/06</div>
+        </div>
+        <div class="bar-col" title="2026-07: 786 wpisów">
+          <div class="bar-val">786</div>
+          <div class="bar-fill" style="height:104px"></div>
+          <div class="bar-lbl">26/07</div>
+        </div>
+        <div class="bar-col" title="2026-08: 194 wpisów">
+          <div class="bar-val">194</div>
+          <div class="bar-fill" style="height:25px"></div>
+          <div class="bar-lbl">26/08</div>
+        </div>
+        <div class="bar-col" title="2026-09: 121 wpisów">
+          <div class="bar-val">121</div>
+          <div class="bar-fill" style="height:16px"></div>
+          <div class="bar-lbl">26/09</div>
+        </div>
+        <div class="bar-col" title="2026-10: 252 wpisów">
+          <div class="bar-val">252</div>
+          <div class="bar-fill" style="height:33px"></div>
+          <div class="bar-lbl">26/10</div>
+        </div>
+        <div class="bar-col" title="2026-11: 233 wpisów">
+          <div class="bar-val">233</div>
+          <div class="bar-fill" style="height:30px"></div>
+          <div class="bar-lbl">26/11</div>
+        </div>
+      </div>
+      <p class="muted" style="margin-top:26px;">
+        Dane są ciągłe przez ~2,5 roku (30 miesięcy), co świetnie nadaje się do testowania filtrów zakresu dat (np. „kontrola RIO za rok budżetowy 2025” albo „ostatnie 30 dni”).
+      </p>
+    </div>
+  </section>
+
+  <!-- TAB 2: ERD -->
+  <section id="tab-erd" class="tab-panel">
+    <div class="card">
+      <h2>Mapa domenowa i relacje kluczowych tabel (ERD)</h2>
+      <p style="font-size:13.5px; color:var(--muted); margin-bottom:14px;">
+        Linie <strong style="color:#14225b;">ciągłe</strong> = fizyczny klucz obcy (FK) w SQL Server. Linie <strong style="color:#2f6bff;">przerywane</strong> = relacja logiczna (utrzymywana w aplikacji / EF Core). Linie <strong style="color:#dc2626;">czerwone przerywane</strong> = krytyczna ścieżka 2-hop dla <code>AuditLog.ParentId</code>.
+      </p>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 1220 690" width="100%" style="min-width:960px; height:auto;">
+          <defs>
+            <marker id="arr-blue" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#2f6bff"/></marker>
+            <marker id="arr-navy" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#14225b"/></marker>
+            <marker id="arr-red" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#dc2626"/></marker>
+          </defs>
+
+          <!-- Domain background boxes -->
+          <rect x="18" y="18" width="320" height="270" rx="12" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+          <text x="32" y="42" font-size="12" font-weight="700" fill="#1e3a8a">DOMENA: AUDYT (CENTRUM ZADANIA)</text>
+
+          <rect x="370" y="18" width="440" height="310" rx="12" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1.5"/>
+          <text x="384" y="42" font-size="12" font-weight="700" fill="#166534">DOMENA: UMOWY I ANEKSY (CORE)</text>
+
+          <rect x="840" y="18" width="360" height="310" rx="12" fill="#fefce8" stroke="#fde047" stroke-width="1.5"/>
+          <text x="854" y="42" font-size="12" font-weight="700" fill="#854d0e">DOMENA: FINANSE, FAKTURY I BUDŻET</text>
+
+          <rect x="18" y="315" width="320" height="175" rx="12" fill="#faf5ff" stroke="#e9d5ff" stroke-width="1.5"/>
+          <text x="32" y="339" font-size="12" font-weight="700" fill="#6b21a8">DOMENA: CRU I JAWNOŚĆ (RIO!)</text>
+
+          <rect x="370" y="355" width="440" height="150" rx="12" fill="#fff1f2" stroke="#fecdd3" stroke-width="1.5"/>
+          <text x="384" y="379" font-size="12" font-weight="700" fill="#9f1239">DOMENA: OBIEG AKCEPTACJI (SKARBNIK)</text>
+
+          <rect x="840" y="355" width="360" height="150" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="854" y="379" font-size="12" font-weight="700" fill="#334155">DOMENA: KONTRAHENCI I TAGI</text>
+
+          <rect x="18" y="520" width="1182" height="150" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="32" y="544" font-size="12" font-weight="700" fill="#475569">DOMENY POBOCZNE (POZA GŁÓWNYM SCOPE MVP): ANALIZA AI/OCR · KONFIGURACJA · SZABLONY</text>
+
+          <!-- AUDITLOG BOX -->
+          <rect x="36" y="58" width="284" height="214" rx="8" fill="#ffffff" stroke="#14225b" stroke-width="2.5"/>
+          <rect x="36" y="58" width="284" height="30" rx="8" fill="#14225b"/>
+          <text x="48" y="78" font-size="13" font-weight="700" fill="#ffffff">dbo.AuditLog (8 905 rows)</text>
+          <text x="48" y="106" font-size="11.5" fill="#1b2437">PK Id (int) · OrganizationId (guid)</text>
+          <text x="48" y="124" font-size="11.5" fill="#1b2437">UserId · UserEmail (aktor / System)</text>
+          <text x="48" y="142" font-size="11.5" fill="#1b2437">Type (0..3) · EntityType (0..22!)</text>
+          <text x="48" y="160" font-size="11.5" fill="#1b2437">CreatedDate (brak indeksu!)</text>
+          <text x="48" y="178" font-size="11.5" fill="#dc2626" font-weight="600">EntityId? · ParentId? · CorrelationId</text>
+          <text x="48" y="196" font-size="11.5" fill="#64748b">OldValues / NewValues / AffectedColumns</text>
+          <text x="48" y="214" font-size="11.5" fill="#dc2626">PrimaryKey (981 uciętych JSON!)</text>
+          <text x="48" y="232" font-size="11.5" fill="#64748b">UnitId (100% NULL) · SubUnitId (64% NULL)</text>
+          <text x="48" y="256" font-size="10.5" fill="#2f6bff">Indeksy: OrgId, EntityId, ParentId, CorrId, EntityType</text>
+
+          <!-- CORE TABLES -->
+          <rect x="392" y="58" width="210" height="126" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+          <rect x="392" y="58" width="210" height="28" rx="8" fill="#15803d"/>
+          <text x="402" y="77" font-size="12.5" font-weight="700" fill="#ffffff">DocumentHeader (2 329)</text>
+          <text x="402" y="103" font-size="11" fill="#1b2437">PK Id · OrganizationId</text>
+          <text x="402" y="119" font-size="11" fill="#1b2437">DocumentType: 1=Umowa (2017)</text>
+          <text x="402" y="135" font-size="11" fill="#1b2437">DocumentType: 2=Aneks (312)</text>
+          <text x="402" y="151" font-size="11" fill="#dc2626" font-weight="600">ParentId → Umowa (self-ref)</text>
+          <text x="402" y="167" font-size="11" fill="#64748b">Number, Subject, Gross/Net, DeletedDate</text>
+
+          <rect x="622" y="58" width="172" height="86" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>
+          <text x="632" y="78" font-size="12" font-weight="700" fill="#15803d">AnnexChange (313)</text>
+          <text x="632" y="96" font-size="11" fill="#1b2437">ET=3 · AnnexId → Aneks</text>
+          <text x="632" y="112" font-size="11" fill="#dc2626">ParentId w Audit = Aneks!</text>
+          <text x="632" y="128" font-size="11" fill="#64748b">Gross/Net, Subject, Dates</text>
+
+          <rect x="622" y="158" width="172" height="72" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>
+          <text x="632" y="178" font-size="12" font-weight="700" fill="#15803d">ContractChange (464)</text>
+          <text x="632" y="196" font-size="11" fill="#1b2437">ET=16 · DocumentId</text>
+          <text x="632" y="212" font-size="11" fill="#64748b">SourceAnnexId, Comment</text>
+
+          <rect x="392" y="206" width="190" height="104" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>
+          <text x="402" y="226" font-size="12" font-weight="700" fill="#15803d">File (1 050) · Note (401)</text>
+          <text x="402" y="244" font-size="11" fill="#1b2437">ET=4 (File) · polimorficzne:</text>
+          <text x="402" y="260" font-size="11" fill="#1b2437">ParentId + ParentType</text>
+          <text x="402" y="276" font-size="11" fill="#64748b">825/1369 File ma ParentId=NULL</text>
+          <text x="402" y="292" font-size="11" fill="#64748b">DeletedDate (soft-delete)</text>
+
+          <rect x="602" y="246" width="192" height="64" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>
+          <text x="612" y="266" font-size="12" font-weight="700" fill="#15803d">ProcurementBasis (8)</text>
+          <text x="612" y="284" font-size="11" fill="#1b2437">Podstawa PZP (self-FK BaseId)</text>
+          <text x="612" y="299" font-size="11" fill="#64748b">DocHeader.ProcurementBasisId</text>
+
+          <!-- FINANCE TABLES -->
+          <rect x="860" y="58" width="160" height="78" rx="8" fill="#ffffff" stroke="#ca8a04" stroke-width="1.5"/>
+          <text x="870" y="78" font-size="12" font-weight="700" fill="#854d0e">Invoice (2 447)</text>
+          <text x="870" y="96" font-size="11" fill="#1b2437">ET=5 · DocumentId?</text>
+          <text x="870" y="112" font-size="11" fill="#64748b">Gross/Net, Status, DeletedDate</text>
+
+          <rect x="1032" y="58" width="154" height="78" rx="8" fill="#ffffff" stroke="#ca8a04" stroke-width="1.5"/>
+          <text x="1042" y="78" font-size="12" font-weight="700" fill="#854d0e">PaymentSchedule (937)</text>
+          <text x="1042" y="96" font-size="11" fill="#1b2437">ET=6 · DocumentId</text>
+          <text x="1042" y="112" font-size="11" fill="#dc2626">Hard-delete! (Umowa/Aneks)</text>
+
+          <rect x="860" y="150" width="160" height="76" rx="8" fill="#ffffff" stroke="#ca8a04" stroke-width="1.5"/>
+          <text x="870" y="170" font-size="12" font-weight="700" fill="#854d0e">ContractFunding (117)</text>
+          <text x="870" y="188" font-size="11" fill="#1b2437">ET=7 · ContractId</text>
+          <text x="870" y="204" font-size="11" fill="#dc2626">Hard-delete! Dotacje/UE</text>
+
+          <rect x="1032" y="150" width="154" height="76" rx="8" fill="#ffffff" stroke="#ca8a04" stroke-width="1.5"/>
+          <text x="1042" y="170" font-size="12" font-weight="700" fill="#854d0e">Obligations (206)</text>
+          <text x="1042" y="188" font-size="11" fill="#1b2437">ET=14 · ParentContractId</text>
+          <text x="1042" y="204" font-size="11" fill="#14225b">FK → PositionKeys (206)</text>
+
+          <rect x="860" y="240" width="326" height="72" rx="8" fill="#ffffff" stroke="#ca8a04" stroke-width="1.5"/>
+          <text x="870" y="260" font-size="12" font-weight="700" fill="#854d0e">DocumentBudgetPosition (4) · PositionKeys (206)</text>
+          <text x="870" y="278" font-size="11" fill="#1b2437">ET=18 / ET=0 · Klasyfikacja budżetowa (Dział, Rozdział, Paragraf, P4)</text>
+          <text x="870" y="294" font-size="11" fill="#64748b">+ PaymentControlAnnotation (0 rows)</text>
+
+          <!-- CRU -->
+          <rect x="36" y="354" width="284" height="58" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+          <text x="48" y="374" font-size="12" font-weight="700" fill="#6b21a8">CruPublications (266) · CruApiKeys (112)</text>
+          <text x="48" y="394" font-size="11" fill="#1b2437">ET=15 · ContractId · Status, Payload, IsWithdrawn</text>
+
+          <rect x="36" y="422" width="284" height="54" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+          <text x="48" y="442" font-size="12" font-weight="700" fill="#6b21a8">Disclosure (31)</text>
+          <text x="48" y="462" font-size="11" fill="#1b2437">ET=17 · DocumentId · Wyłączenia jawności BIP/CRU</text>
+
+          <!-- APPROVAL -->
+          <rect x="392" y="392" width="196" height="96" rx="8" fill="#ffffff" stroke="#be123c" stroke-width="1.5"/>
+          <text x="402" y="412" font-size="12" font-weight="700" fill="#9f1239">DocumentApprovalEvent (30)</text>
+          <text x="402" y="430" font-size="11" fill="#1b2437">ET=19 · DocumentId</text>
+          <text x="402" y="446" font-size="11" fill="#1b2437">Action, Round, StepOrder</text>
+          <text x="402" y="462" font-size="11" fill="#be123c">ImpersonatedUserId!</text>
+
+          <rect x="604" y="392" width="190" height="96" rx="8" fill="#ffffff" stroke="#be123c" stroke-width="1.5"/>
+          <text x="614" y="412" font-size="12" font-weight="700" fill="#9f1239">ApprovalFlow (3) + Steps (4)</text>
+          <text x="614" y="430" font-size="11" fill="#1b2437">ET=20 / ET=0 (RoundStep 8)</text>
+          <text x="614" y="446" font-size="11" fill="#1b2437">StepMember (4)</text>
+          <text x="614" y="462" font-size="11" fill="#64748b">MinGrossValue, CanFixClassif.</text>
+
+          <!-- CONTRACTORS & TAGS -->
+          <rect x="860" y="392" width="166" height="96" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+          <text x="870" y="412" font-size="12" font-weight="700" fill="#334155">Contractor (611)</text>
+          <text x="870" y="430" font-size="11" fill="#1b2437">ET=9 · + Address (611)</text>
+          <text x="870" y="446" font-size="11" fill="#14225b">FK ← Representative (34)</text>
+          <text x="870" y="462" font-size="11" fill="#14225b">FK ← DocRep (16, ET=10)</text>
+
+          <rect x="1038" y="392" width="148" height="96" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+          <text x="1048" y="412" font-size="12" font-weight="700" fill="#334155">Tag (82)</text>
+          <text x="1048" y="430" font-size="11" fill="#14225b">FK ← TagAssignment (95)</text>
+          <text x="1048" y="446" font-size="11" fill="#14225b">FK ← TagRelation (105)</text>
+          <text x="1048" y="462" font-size="11" fill="#64748b">ET=11/12/13 (EId=NULL)</text>
+
+          <!-- SIDE DOMAINS -->
+          <rect x="36" y="560" width="360" height="94" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+          <text x="48" y="580" font-size="12" font-weight="700" fill="#334155">Analiza AI / OCR (4 tabele)</text>
+          <text x="48" y="598" font-size="11" fill="#475569">Analyses (632) ← FK ContractAnalysisResults (468)</text>
+          <text x="48" y="614" font-size="11" fill="#475569">InvoiceAnalysisResults (164) · ClassificationSuggestion (1)</text>
+          <text x="48" y="634" font-size="10.5" fill="#64748b">Poza AuditLog — ekstrakcja danych z PDF i sugestie klasyfikacji</text>
+
+          <rect x="414" y="560" width="380" height="94" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+          <text x="426" y="580" font-size="12" font-weight="700" fill="#334155">Szablony i Organizacja (5 tabel)</text>
+          <text x="426" y="598" font-size="11" fill="#475569">OrganizationSettings (5) · OrganizationUnitRecipient (0)</text>
+          <text x="426" y="614" font-size="11" fill="#475569">DocumentTemplate (2, ET=22) · TemplateField (0) · FieldValue (0)</text>
+          <text x="426" y="634" font-size="10.5" fill="#64748b">Konfiguracja progów PZP, danych nabywcy i pól własnych</text>
+
+          <rect x="812" y="560" width="370" height="94" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+          <text x="824" y="580" font-size="12" font-weight="700" fill="#334155">System / UX / Logi pomocnicze (4 tabele)</text>
+          <text x="824" y="598" font-size="11" fill="#475569">IdentityMap (1 971) · EmailSummaryLogs (189)</text>
+          <text x="824" y="614" font-size="11" fill="#475569">UserPersistence (157) · SavedListView (6)</text>
+          <text x="824" y="634" font-size="10.5" fill="#64748b">Mapowanie ID, podsumowania mailowe, zapisane filtry UI</text>
+
+          <!-- Relationship lines -->
+          <!-- AuditLog -> DocumentHeader -->
+          <path d="M320,120 L390,120" stroke="#2f6bff" stroke-width="2" stroke-dasharray="5,4" fill="none" marker-end="url(#arr-blue)"/>
+          <!-- AnnexChange -> DocumentHeader (2-hop!) -->
+          <path d="M622,95 L604,95" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,3" fill="none" marker-end="url(#arr-red)"/>
+          <!-- DocumentHeader -> Finance -->
+          <path d="M602,115 C640,40 820,40 858,88" stroke="#2f6bff" stroke-width="1.6" stroke-dasharray="5,4" fill="none" marker-end="url(#arr-blue)"/>
+          <!-- AuditLog -> CRU -->
+          <path d="M178,272 L178,352" stroke="#2f6bff" stroke-width="1.6" stroke-dasharray="5,4" fill="none" marker-end="url(#arr-blue)"/>
+          <!-- DocumentHeader -> Approval -->
+          <path d="M490,310 L490,390" stroke="#2f6bff" stroke-width="1.6" stroke-dasharray="5,4" fill="none" marker-end="url(#arr-blue)"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Wszystkie 7 fizycznych kluczy obcych (FK) w całej bazie</h2>
+      <table>
+        <thead><tr><th>Tabela źródłowa</th><th>Kolumna</th><th>Tabela docelowa</th><th>On Delete</th></tr></thead>
+        <tbody>
+          <tr><td><code>ContractAnalysisResults</code></td><td><code>ParentAnalysisId</code></td><td><code>Analyses.AnalysisId</code></td><td>CASCADE</td></tr><tr><td><code>DocumentRepresentative</code></td><td><code>RepresentativeId</code></td><td><code>Representative.Id</code></td><td>CASCADE</td></tr><tr><td><code>Obligations</code></td><td><code>PositionKeyId</code></td><td><code>PositionKeys.Id</code></td><td>CASCADE</td></tr><tr><td><code>ProcurementBasis</code></td><td><code>BaseId</code></td><td><code>ProcurementBasis.Id</code></td><td>NO_ACTION</td></tr><tr><td><code>Representative</code></td><td><code>ContractorId</code></td><td><code>Contractor.Id</code></td><td>CASCADE</td></tr><tr><td><code>TagAssignment</code></td><td><code>TagId</code></td><td><code>Tag.Id</code></td><td>CASCADE</td></tr><tr><td><code>TagRelation</code></td><td><code>TagId</code></td><td><code>Tag.Id</code></td><td>CASCADE</td></tr>
+        </tbody>
+      </table>
+      <p class="muted" style="margin-top:10px;">
+        Zauważ, że <strong>żadna z głównych tabel domenowych</strong> (<code>DocumentHeader</code>, <code>AnnexChange</code>, <code>Invoice</code>, <code>PaymentSchedule</code>, <code>ContractFunding</code>, <code>CruPublications</code>, <code>AuditLog</code>) nie ma fizycznych FK na poziomie SQL!
+      </p>
+    </div>
+  </section>
+
+  <!-- TAB 3: AUDITLOG DEEP DIVE -->
+  <section id="tab-audit" class="tab-panel">
+    <div class="callout callout-red">
+      <strong>Krytyczne odkrycie #1: PDF podaje tylko wycinek enumów (EntityType 0–7, Type 1–3)</strong>
+      W rzeczywistej bazie <code>AuditLog</code> występuje <strong>21 wartości EntityType (od 0 do 22)</strong> oraz <strong>Type = 0</strong> (195 wierszy bez zmian). Ponad <strong>21% wpisów (1 893 z 8 905)</strong> ma <code>EntityType ≥ 8</code> — w tym tak istotne dla kontroli RIO encje jak <code>CruPublications (15)</code>, <code>Obligations (14)</code>, <code>ContractChange (16)</code>, <code>Disclosure (17)</code>, <code>DocumentBudgetPosition (18)</code> czy <code>DocumentApprovalEvent (19)</code>!
+    </div>
+
+    <div class="card">
+      <h2>Pełna mapa <code>EntityType</code> (zrekonstruowana z rzeczywistych danych JSON)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nazwa encji</th>
+              <th>Tabela SQL</th>
+              <th class="num">Wiersze</th>
+              <th class="num">Added (1)</th>
+              <th class="num">Mod (3)</th>
+              <th class="num">Del (2)</th>
+              <th class="num">Type=0</th>
+              <th class="num">EntityId</th>
+              <th class="num">Ma ParentId</th>
+              <th>Uwagi i pułapki</th>
+            </tr>
+          </thead>
+          <tbody>
+            
+        <tr class="">
+          <td><strong>0</strong></td>
+          <td><code>Unknown</code> <span class="badge badge-blue">PDF</span></td>
+          <td><code>Inne (ApprovalFlowStep, RoundStep, PositionKeys...)</code></td>
+          <td class="num"><strong>473</strong> <span class="muted">(5.3%)</span></td>
+          <td class="num">454</td>
+          <td class="num">13</td>
+          <td class="num">4</td>
+          <td class="num"><span class="warn-txt">2</span></td>
+          <td class="num"><span class="warn-txt">2 NULL</span></td>
+          <td class="num">23/473</td>
+          <td class="note-cell">Catch-all dla nowych encji bez wpisu w enumie</td>
+        </tr>
+        <tr class="">
+          <td><strong>1</strong></td>
+          <td><code>ContractHeaderEntity</code> <span class="badge badge-blue">PDF</span></td>
+          <td><code>DocumentHeader (DocumentType=1)</code></td>
+          <td class="num"><strong>2,319</strong> <span class="muted">(26.0%)</span></td>
+          <td class="num">1293</td>
+          <td class="num">1026</td>
+          <td class="num">–</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">0/2319</td>
+          <td class="note-cell">Główna umowa. ParentId zawsze NULL, soft-delete przez DeletedDate</td>
+        </tr>
+        <tr class="">
+          <td><strong>2</strong></td>
+          <td><code>AnnexHeaderEntity</code> <span class="badge badge-blue">PDF</span></td>
+          <td><code>DocumentHeader (DocumentType=2)</code></td>
+          <td class="num"><strong>274</strong> <span class="muted">(3.1%)</span></td>
+          <td class="num">205</td>
+          <td class="num">69</td>
+          <td class="num">–</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">274/274</td>
+          <td class="note-cell">Nagłówek aneksu. ParentId = ContractId, soft-delete przez DeletedDate</td>
+        </tr>
+        <tr class="">
+          <td><strong>3</strong></td>
+          <td><code>AnnexChangeEntity</code> <span class="badge badge-blue">PDF</span></td>
+          <td><code>AnnexChange</code></td>
+          <td class="num"><strong>267</strong> <span class="muted">(3.0%)</span></td>
+          <td class="num">205</td>
+          <td class="num">62</td>
+          <td class="num">–</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">267/267</td>
+          <td class="note-cell">UWAGA: ParentId = AnnexId (NIE ContractId!). Wymaga 2-hop joina!</td>
+        </tr>
+        <tr class="">
+          <td><strong>4</strong></td>
+          <td><code>FileEntity</code> <span class="badge badge-blue">PDF</span></td>
+          <td><code>File</code></td>
+          <td class="num"><strong>1,369</strong> <span class="muted">(15.4%)</span></td>
+          <td class="num">907</td>
+          <td class="num">462</td>
+          <td class="num">–</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">544/1369</td>
+          <td class="note-cell">Załączniki. 825/1369 ma ParentId=NULL (upload przed przypięciem), soft-delete</td>
+        </tr>
+        <tr class="">
+          <td><strong>5</strong></td>
+          <td><code>InvoiceEntity</code> <span class="badge badge-blue">PDF</span></td>
+          <td><code>Invoice</code></td>
+          <td class="num"><strong>1,588</strong> <span class="muted">(17.8%)</span></td>
+          <td class="num">792</td>
+          <td class="num">796</td>
+          <td class="num">–</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">753/1588</td>
+          <td class="note-cell">Faktury. 835/1588 ma ParentId=NULL (niepowiązane z umową), soft-delete</td>
+        </tr>
+        <tr class="">
+          <td><strong>6</strong></td>
+          <td><code>PaymentScheduleEntity</code> <span class="badge badge-blue">PDF</span></td>
+          <td><code>PaymentSchedule</code></td>
+          <td class="num"><strong>456</strong> <span class="muted">(5.1%)</span></td>
+          <td class="num">332</td>
+          <td class="num">37</td>
+          <td class="num">87</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">456/456</td>
+          <td class="note-cell">Harmonogram płatności. ParentId = Umowa (366) lub Aneks (90). Hard-delete (Type=2)!</td>
+        </tr>
+        <tr class="">
+          <td><strong>7</strong></td>
+          <td><code>ContractFundingEntity</code> <span class="badge badge-blue">PDF</span></td>
+          <td><code>ContractFunding</code></td>
+          <td class="num"><strong>265</strong> <span class="muted">(3.0%)</span></td>
+          <td class="num">160</td>
+          <td class="num">21</td>
+          <td class="num">84</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">262/265</td>
+          <td class="note-cell">Źródła finansowania / dotacje. Hard-delete (Type=2, 84 usunięcia)</td>
+        </tr>
+        <tr class="row-undoc">
+          <td><strong>8</strong></td>
+          <td><code>Representative (nieudok.)</code> <span class="badge badge-amber">Poza PDF!</span></td>
+          <td><code>Representative</code></td>
+          <td class="num"><strong>50</strong> <span class="muted">(0.6%)</span></td>
+          <td class="num">27</td>
+          <td class="num">18</td>
+          <td class="num">5</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">0/50</td>
+          <td class="note-cell">Reprezentanci kontrahenta (ParentId zawsze NULL)</td>
+        </tr>
+        <tr class="row-undoc">
+          <td><strong>9</strong></td>
+          <td><code>Contractor (nieudok.)</code> <span class="badge badge-amber">Poza PDF!</span></td>
+          <td><code>Contractor</code></td>
+          <td class="num"><strong>56</strong> <span class="muted">(0.6%)</span></td>
+          <td class="num">38</td>
+          <td class="num">18</td>
+          <td class="num">–</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">0/56</td>
+          <td class="note-cell">Kontrahenci (ParentId zawsze NULL)</td>
+        </tr>
+        <tr class="row-undoc">
+          <td><strong>10</strong></td>
+          <td><code>DocumentRepresentative (nieudok.)</code> <span class="badge badge-amber">Poza PDF!</span></td>
+          <td><code>DocumentRepresentative</code></td>
+          <td class="num"><strong>17</strong> <span class="muted">(0.2%)</span></td>
+          <td class="num">13</td>
+          <td class="num">–</td>
+          <td class="num">4</td>
+          <td class="num">–</td>
+          <td class="num"><span class="warn-txt">17 NULL</span></td>
+          <td class="num">17/17</td>
+          <td class="note-cell">Klucz złożony -&gt; EntityId = NULL!</td>
+        </tr>
+        <tr class="row-undoc">
+          <td><strong>11</strong></td>
+          <td><code>Tag (nieudok.)</code> <span class="badge badge-amber">Poza PDF!</span></td>
+          <td><code>Tag</code></td>
+          <td class="num"><strong>118</strong> <span class="muted">(1.3%)</span></td>
+          <td class="num">88</td>
+          <td class="num">17</td>
+          <td class="num">13</td>
+          <td class="num">–</td>
+          <td class="num"><span class="warn-txt">118 NULL</span></td>
+          <td class="num">0/118</td>
+          <td class="note-cell">Klucz typu int -&gt; EntityId = NULL!</td>
+        </tr>
+        <tr class="row-undoc">
+          <td><strong>12</strong></td>
+          <td><code>TagAssignment (nieudok.)</code> <span class="badge badge-amber">Poza PDF!</span></td>
+          <td><code>TagAssignment</code></td>
+          <td class="num"><strong>212</strong> <span class="muted">(2.4%)</span></td>
+          <td class="num">126</td>
+          <td class="num">–</td>
+          <td class="num">33</td>
+          <td class="num"><span class="warn-txt">53</span></td>
+          <td class="num"><span class="warn-txt">212 NULL</span></td>
+          <td class="num">212/212</td>
+          <td class="note-cell">Klucz złożony -&gt; EntityId = NULL! Ma 53 wiersze z Type=0</td>
+        </tr>
+        <tr class="row-undoc">
+          <td><strong>13</strong></td>
+          <td><code>TagRelation (nieudok.)</code> <span class="badge badge-amber">Poza PDF!</span></td>
+          <td><code>TagRelation</code></td>
+          <td class="num"><strong>194</strong> <span class="muted">(2.2%)</span></td>
+          <td class="num">43</td>
+          <td class="num">–</td>
+          <td class="num">11</td>
+          <td class="num"><span class="warn-txt">140</span></td>
+          <td class="num"><span class="warn-txt">194 NULL</span></td>
+          <td class="num">0/194</td>
+          <td class="note-cell">Klucz złożony -&gt; EntityId = NULL! Ma 140 wierszy z Type=0</td>
+        </tr>
+        <tr class="row-undoc">
+          <td><strong>14</strong></td>
+          <td><code>Obligations (nieudok.)</code> <span class="badge badge-amber">Poza PDF!</span></td>
+          <td><code>Obligations</code></td>
+          <td class="num"><strong>374</strong> <span class="muted">(4.2%)</span></td>
+          <td class="num">206</td>
+          <td class="num">168</td>
+          <td class="num">–</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">374/374</td>
+          <td class="note-cell">Zaangażowania budżetowe (ParentId = ContractId, 100% powiązane)</td>
+        </tr>
+        <tr class="row-undoc">
+          <td><strong>15</strong></td>
+          <td><code>CruPublications (nieudok.)</code> <span class="badge badge-amber">Poza PDF!</span></td>
+          <td><code>CruPublications</code></td>
+          <td class="num"><strong>387</strong> <span class="muted">(4.3%)</span></td>
+          <td class="num">185</td>
+          <td class="num">202</td>
+          <td class="num">–</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">387/387</td>
+          <td class="note-cell">Publikacje w CRU — kluczowe dla kontroli RIO! (ParentId = ContractId)</td>
+        </tr>
+        <tr class="row-undoc">
+          <td><strong>16</strong></td>
+          <td><code>ContractChange (nieudok.)</code> <span class="badge badge-amber">Poza PDF!</span></td>
+          <td><code>ContractChange</code></td>
+          <td class="num"><strong>405</strong> <span class="muted">(4.5%)</span></td>
+          <td class="num">385</td>
+          <td class="num">7</td>
+          <td class="num">13</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">405/405</td>
+          <td class="note-cell">Zdarzenia / zmiany na umowie (ParentId = ContractId)</td>
+        </tr>
+        <tr class="row-undoc">
+          <td><strong>17</strong></td>
+          <td><code>Disclosure (nieudok.)</code> <span class="badge badge-amber">Poza PDF!</span></td>
+          <td><code>Disclosure</code></td>
+          <td class="num"><strong>24</strong> <span class="muted">(0.3%)</span></td>
+          <td class="num">18</td>
+          <td class="num">–</td>
+          <td class="num">6</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">24/24</td>
+          <td class="note-cell">Wyłączenia jawności BIP/CRU (ParentId = ContractId)</td>
+        </tr>
+        <tr class="row-undoc">
+          <td><strong>18</strong></td>
+          <td><code>DocumentBudgetPosition (nieudok.)</code> <span class="badge badge-amber">Poza PDF!</span></td>
+          <td><code>DocumentBudgetPosition</code></td>
+          <td class="num"><strong>9</strong> <span class="muted">(0.1%)</span></td>
+          <td class="num">4</td>
+          <td class="num">–</td>
+          <td class="num">5</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">9/9</td>
+          <td class="note-cell">Klasyfikacja budżetowa dział/rozdział/paragraf (ParentId = ContractId)</td>
+        </tr>
+        <tr class="row-undoc">
+          <td><strong>19</strong></td>
+          <td><code>DocumentApprovalEvent (nieudok.)</code> <span class="badge badge-amber">Poza PDF!</span></td>
+          <td><code>DocumentApprovalEvent</code></td>
+          <td class="num"><strong>30</strong> <span class="muted">(0.3%)</span></td>
+          <td class="num">30</td>
+          <td class="num">–</td>
+          <td class="num">–</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">30/30</td>
+          <td class="note-cell">Decyzje w obiegu akceptacji, zawiera ImpersonatedUserId!</td>
+        </tr>
+        <tr class="row-undoc">
+          <td><strong>20</strong></td>
+          <td><code>ApprovalFlow (nieudok.)</code> <span class="badge badge-amber">Poza PDF!</span></td>
+          <td><code>ApprovalFlow</code></td>
+          <td class="num"><strong>15</strong> <span class="muted">(0.2%)</span></td>
+          <td class="num">3</td>
+          <td class="num">12</td>
+          <td class="num">–</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">0/15</td>
+          <td class="note-cell">Konfiguracja ścieżek akceptacji w organizacji</td>
+        </tr>
+        <tr class="row-undoc">
+          <td><strong>22</strong></td>
+          <td><code>DocumentTemplate (nieudok.)</code> <span class="badge badge-amber">Poza PDF!</span></td>
+          <td><code>DocumentTemplate</code></td>
+          <td class="num"><strong>3</strong> <span class="muted">(0.0%)</span></td>
+          <td class="num">2</td>
+          <td class="num">1</td>
+          <td class="num">–</td>
+          <td class="num">–</td>
+          <td class="num"><span class="ok-txt">OK</span></td>
+          <td class="num">0/3</td>
+          <td class="note-cell">Szablony dokumentów w organizacji</td>
+        </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Pułapka hierarchii 2-hop (<code>ParentId</code> ≠ zawsze ContractId!)</h2>
+        <div class="callout callout-amber">
+          <strong>Jeśli filtrujesz historię umowy przez <code>EntityId = @id OR ParentId = @id</code>, tracisz dane!</strong>
+          Dla <code>AnnexChangeEntity (3)</code> kolumna <code>ParentId</code> wskazuje na <strong>Aneks</strong> (266/266 wierszy), a nie na Umowę! To samo dotyczy części <code>PaymentSchedule (6)</code> (90 wierszy podpiętych pod Aneks) i <code>File (4)</code> (47 wierszy podpiętych pod Aneks).
+        </div>
+        <pre style="background:#0f172a; color:#e2e8f0; padding:14px; border-radius:8px; font-size:12.5px; overflow-x:auto;">Umowa (DocumentHeader, DocumentType=1)
+ ├── EntityType 1  ContractHeaderEntity  (EntityId = ContractId, ParentId = NULL)
+ ├── EntityType 2  AnnexHeaderEntity     (EntityId = AnnexId,    ParentId = ContractId)
+ │    ├── EntityType 3  AnnexChangeEntity     (ParentId = AnnexId!  ← 2-HOP!)
+ │    ├── EntityType 6  PaymentScheduleEntity (90 szt. ParentId = AnnexId! ← 2-HOP!)
+ │    └── EntityType 4  FileEntity            (47 szt. ParentId = AnnexId! ← 2-HOP!)
+ ├── EntityType 4  FileEntity            (328 szt. ParentId = ContractId; 825 NULL!)
+ ├── EntityType 5  InvoiceEntity         (753 szt. ParentId = ContractId; 835 NULL!)
+ ├── EntityType 6  PaymentScheduleEntity (366 szt. ParentId = ContractId)
+ ├── EntityType 7  ContractFundingEntity (262 szt. ParentId = ContractId)
+ └── EntityType 14..19 (Obligations, CRU, ContractChange, Disclosure, Budget, Approval)</pre>
+      </div>
+
+      <div class="card">
+        <h2>Soft-delete vs Hard-delete w <code>AuditLog</code></h2>
+        <p style="font-size:13.5px; color:#334155; margin-bottom:12px;">
+          W bazie występują <strong>dwa zupełnie różne mechanizmy usuwania</strong>. Jeśli UI pokaże surowe <code>Type = Modified</code>, Skarbnik nie zauważy, że ktoś usunął umowę lub fakturę!
+        </p>
+        <table>
+          <thead><tr><th>Encja</th><th>Mechanizm</th><th class="num">Liczba usunięć</th><th>Jak rozpoznać w AuditLog</th></tr></thead>
+          <tbody>
+            <tr><td><code>ContractHeader (1)</code></td><td><span class="badge badge-amber">Soft-delete</span></td><td class="num">37</td><td><code>Type=3</code> + <code>DeletedDate</code> w <code>AffectedColumns</code></td></tr>
+            <tr><td><code>AnnexHeader (2)</code></td><td><span class="badge badge-amber">Soft-delete</span></td><td class="num">27</td><td><code>Type=3</code> + <code>DeletedDate</code> w <code>AffectedColumns</code></td></tr>
+            <tr><td><code>File (4)</code></td><td><span class="badge badge-amber">Soft-delete</span></td><td class="num">308</td><td><code>Type=3</code> + <code>DeletedDate</code> w <code>AffectedColumns</code></td></tr>
+            <tr><td><code>Invoice (5)</code></td><td><span class="badge badge-amber">Soft-delete</span></td><td class="num">118</td><td><code>Type=3</code> + <code>DeletedDate</code> w <code>AffectedColumns</code></td></tr>
+            <tr><td><code>PaymentSchedule (6)</code></td><td><span class="badge badge-red">Hard-delete</span></td><td class="num">87</td><td><code>Type=2</code> (wiersza już nie ma w tabeli!)</td></tr>
+            <tr><td><code>ContractFunding (7)</code></td><td><span class="badge badge-red">Hard-delete</span></td><td class="num">84</td><td><code>Type=2</code> (86 z 163 encji już nie istnieje!)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Najczęstsze wzorce operacji złożonych (<code>CorrelationId</code>)</h2>
+        <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
+          1 272 operacji zapisało więcej niż 1 wiersz pod tym samym <code>CorrelationId</code> (maks. 100 wierszy w jednej transakcji). Grupowanie po <code>CorrelationId</code> zamienia techniczny log EF Core w czytelne zdarzenia biznesowe!
+        </p>
+        <table>
+          <thead><tr><th>Kombinacja encji w jednej transakcji (CorrelationId)</th><th class="num">Wystąpień</th></tr></thead>
+          <tbody>
+        <tr>
+          <td><span class="pill-sm">0 (Unknown)</span> + <span class="pill-sm">14 (Obligations)</span></td>
+          <td class="num"><strong>148</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">2 (AnnexHeader)</span> + <span class="pill-sm">3 (AnnexChange)</span></td>
+          <td class="num"><strong>130</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">11 (Tag)</span> + <span class="pill-sm">13 (TagRelation)</span></td>
+          <td class="num"><strong>103</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">1 (ContractHeader)</span> + <span class="pill-sm">6 (PaymentSchedule)</span></td>
+          <td class="num"><strong>101</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">1 (ContractHeader)</span> + <span class="pill-sm">16 (ContractChange)</span></td>
+          <td class="num"><strong>86</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">1 (ContractHeader)</span> + <span class="pill-sm">7 (ContractFunding)</span></td>
+          <td class="num"><strong>64</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">1 (ContractHeader)</span> + <span class="pill-sm">4 (File)</span></td>
+          <td class="num"><strong>57</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">2 (AnnexHeader)</span> + <span class="pill-sm">3 (AnnexChange)</span> + <span class="pill-sm">16 (ContractChange)</span></td>
+          <td class="num"><strong>55</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">0 (Unknown)</span> + <span class="pill-sm">9 (Contractor)</span></td>
+          <td class="num"><strong>41</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">1 (ContractHeader)</span> + <span class="pill-sm">12 (TagAssignment)</span></td>
+          <td class="num"><strong>40</strong></td>
+        </tr></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Najczęściej modyfikowane pola (ostatnie 2 000 wpisów)</h2>
+        <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
+          Pokazuje, co realnie zmienia się najczęściej — przydatne do mapowania nazw pól na ludzki polski język (np. <code>OrdererId</code>, <code>ConclusionDate</code>, <code>FundsSecured</code>).
+        </p>
+        <table>
+          <thead><tr><th>Encja</th><th>Kolumna (JSON)</th><th class="num">Zmian</th></tr></thead>
+          <tbody>
+        <tr>
+          <td><span class="pill-sm">15 · CruPublications</span></td>
+          <td><code>PublishedAt</code></td>
+          <td class="num"><strong>126</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">15 · CruPublications</span></td>
+          <td><code>SentPayload</code></td>
+          <td class="num"><strong>87</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">15 · CruPublications</span></td>
+          <td><code>SentPayloadAt</code></td>
+          <td class="num"><strong>87</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">15 · CruPublications</span></td>
+          <td><code>CruSystemNumber</code></td>
+          <td class="num"><strong>76</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">1 · ContractHeaderEntity</span></td>
+          <td><code>OrdererId</code></td>
+          <td class="num"><strong>66</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">1 · ContractHeaderEntity</span></td>
+          <td><code>ConclusionDate</code></td>
+          <td class="num"><strong>61</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">1 · ContractHeaderEntity</span></td>
+          <td><code>TerminationDate</code></td>
+          <td class="num"><strong>43</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">1 · ContractHeaderEntity</span></td>
+          <td><code>OutgoingContractType</code></td>
+          <td class="num"><strong>34</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">1 · ContractHeaderEntity</span></td>
+          <td><code>IndefinitePeriod</code></td>
+          <td class="num"><strong>33</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">1 · ContractHeaderEntity</span></td>
+          <td><code>ContractFlags</code></td>
+          <td class="num"><strong>28</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">15 · CruPublications</span></td>
+          <td><code>HasPublishedUpdate</code></td>
+          <td class="num"><strong>25</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">1 · ContractHeaderEntity</span></td>
+          <td><code>EffectiveDate</code></td>
+          <td class="num"><strong>25</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">15 · CruPublications</span></td>
+          <td><code>CruContractStatus</code></td>
+          <td class="num"><strong>14</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">5 · InvoiceEntity</span></td>
+          <td><code>DocumentId</code></td>
+          <td class="num"><strong>12</strong></td>
+        </tr>
+        <tr>
+          <td><span class="pill-sm">20 · ApprovalFlow</span></td>
+          <td><code>IsEnabled</code></td>
+          <td class="num"><strong>12</strong></td>
+        </tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Jakość danych i indeksowanie tabeli <code>AuditLog</code></h2>
+      <div class="grid-2">
+        <div>
+          <h3>Wypełnienie kolumn i anomalie</h3>
+          <table>
+            <thead><tr><th>Kolumna / Metryka</th><th class="num">Wartość</th><th>Wniosek</th></tr></thead>
+            <tbody>
+              <tr><td><code>PrimaryKey</code> z niepoprawnym JSON</td><td class="num warn-txt">981 (11.0%)</td><td>Ucięte na 40 znakach w starszych wpisach — nie parsować bez try/catch!</td></tr>
+              <tr><td><code>OldValues / NewValues / Affected</code> invalid JSON</td><td class="num ok-txt">0 (0.0%)</td><td>100% poprawnego JSON-a w całej tabeli!</td></tr>
+              <tr><td><code>EntityId IS NULL</code></td><td class="num warn-txt">543 (6.1%)</td><td>Klucze złożone i int (ET 10, 11, 12, 13 + 2x ET 0)</td></tr>
+              <tr><td><code>OrganizationId / UserId / UserEmail / CorrelationId</code> NULL</td><td class="num ok-txt">0 (0.0%)</td><td>Zawsze wypełnione — bezpieczne do filtrowania i grupowania</td></tr>
+              <tr><td><code>UnitId IS NULL</code></td><td class="num warn-txt">8 905 (100%)</td><td>Kolumna nieużywana — nie buduj filtra po UnitId!</td></tr>
+              <tr><td><code>SubUnitId IS NULL</code></td><td class="num">5 708 (64.1%)</td><td>Opcjonalna komórka organizacyjna (3 197 wypełnionych)</td></tr>
+              <tr><td>Aktorzy niebędący emailem</td><td class="num">120 (1.3%)</td><td><code>System — aktualizacja automatyczna</code> (118), <code>System — przejęte z CRU</code> (2)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h3>Istniejące indeksy na <code>AuditLog</code></h3>
+          <table>
+            <thead><tr><th>Indeks</th><th>Kolumna</th><th>Ocena</th></tr></thead>
+            <tbody>
+              <tr><td><code>PK_AuditLog</code></td><td><code>Id</code> (Clustered)</td><td>OK (cursor pagination!)</td></tr>
+              <tr><td><code>IX_AuditLog_OrganizationId</code></td><td><code>OrganizationId</code></td><td>Single-column</td></tr>
+              <tr><td><code>IX_AuditLog_EntityId</code></td><td><code>EntityId</code></td><td>Single-column</td></tr>
+              <tr><td><code>IX_AuditLog_ParentId</code></td><td><code>ParentId</code></td><td>Single-column</td></tr>
+              <tr><td><code>IX_AuditLog_CorrelationId</code></td><td><code>CorrelationId</code></td><td>Single-column</td></tr>
+              <tr><td><code>IX_AuditLog_EntityType</code></td><td><code>EntityType</code></td><td>Single-column</td></tr>
+              <tr><td><code>IX_AuditLog_UnitId / SubUnitId</code></td><td><code>UnitId</code>, <code>SubUnitId</code></td><td>UnitId jest w 100% NULL</td></tr>
+              <tr class="row-undoc"><td><strong>BRAK INDEKSU!</strong></td><td><code>CreatedDate</code>, <code>UserEmail</code></td><td><span class="warn-txt">Brak indeksu złożonego (OrganizationId, CreatedDate DESC)!</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: EXPLORER -->
+  <section id="tab-explorer" class="tab-panel">
+    <div class="card">
+      <h2>Eksplorator wszystkich 42 tabel bazy <code>sqldb-umowy-dev</code></h2>
+      <div class="controls">
+        <input type="search" id="tblSearch" placeholder="Szukaj tabeli lub nazwy kolumny (np. DeletedDate, GrossValue, CRU)...">
+        <label style="font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="checkbox" id="onlyAudited"> Tylko tabele obecne w AuditLog
+        </label>
+        <button class="filter-pill" id="toggleAllBtn">Rozwiń / Zwiń wszystkie</button>
+      </div>
+      <div class="controls" id="domainFilters"></div>
+      <div id="tableCountInfo" class="muted" style="margin-bottom:12px;"></div>
+      <div class="table-grid" id="tableGrid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: ATTENTION / STRATEGY -->
+  <section id="tab-attention" class="tab-panel">
+    <div class="card">
+      <h2>Kluczowe rzeczy, na które powinieneś zwrócić uwagę (Senior Product Engineer)</h2>
+      <p style="font-size:14px; color:#334155; margin-bottom:16px;">
+        Zadanie z PDF wyraźnie mówi: <em>„Kod który stworzysz jest istotny, ale istotniejsze jest podejście. W README wymień 3 decyzje, których zadanie nie wymuszało a które podjąłeś, każdą uzasadnioną wartością dla skarbnika lub biznesu, nie elegancją techniczną. Napisz też, co świadomie odpuściłeś i dlaczego.”</em>
+      </p>
+
+      <ul class="checklist">
+        <li class="trap">
+          <h4>1. Pułapka #1: Niekompletna historia umowy (2-hop przez Aneksy)</h4>
+          <p>Jeśli Skarbnik wpisze numer umowy (np. <code>UM/2025/042</code>) i system pobierze tylko wiersze gdzie <code>EntityId = ContractId OR ParentId = ContractId</code>, <strong>pominie wszystkie <code>AnnexChangeEntity</code> (267 wierszy), 90 wpisów <code>PaymentSchedule</code> i 47 wpisów <code>File</code></strong> podpiętych pod aneksy tej umowy. Podczas kontroli RIO pominięcie zmiany kwoty z aneksu to poważny błąd merytoryczny. Trzeba rozwiązywać drzewo <code>Umowa → Aneksy (DocumentHeader WHERE ParentId = ContractId) → dzieci Aneksów</code>.</p>
+        </li>
+        <li class="trap">
+          <h4>2. Pułapka #2: Ukryte usunięcia (Soft-delete vs Hard-delete)</h4>
+          <p>Usunięcie umowy, aneksu, pliku lub faktury w bazie wygląda jak zwykła edycja (<code>Type = 3 Modified</code>, <code>AffectedColumns = ["DeletedDate"]</code>). Dla Skarbnika i kontrolera RIO <strong>usunięcie dokumentu to zdarzenie krytyczne</strong>, nie „modyfikacja”. W API/UI warto wykrywać przejście <code>DeletedDate: null → timestamp</code> i wyróżniać je jako <strong>„Usunięto”</strong> (a <code>timestamp → null</code> jako „Przywrócono”).</p>
+        </li>
+        <li class="trap">
+          <h4>3. Pułapka #3: Enumy w bazie wyprzedzają PDF (EntityType 8–22 i Type=0)</h4>
+          <p>Gdybyś zmapował w C# tylko <code>EntityType 0..7</code> z PDF i rzucił wyjątek lub pominął resztę, stracisz 21% audytu — w tym <strong>publikacje CRU (15)</strong>, <strong>zaangażowania (14)</strong>, <strong>wyłączenia jawności (17)</strong>, <strong>klasyfikację budżetową (18)</strong> i <strong>akceptacje Skarbnika (19)</strong>! Dodatkowo <code>PrimaryKey</code> ma 981 uszkodzonych JSON-ów, a <code>Type = 0</code> (195 wierszy) to puste wpisy bez diffa, które warto odfiltrować jako szum.</p>
+        </li>
+        <li class="biz">
+          <h4>4. Wartość dla Skarbnika #1: Grupowanie po <code>CorrelationId</code> + ludzki język zmian</h4>
+          <p>Skarbnik nie rozumie <code>ContractGrossValue: 10000 → 15000</code> w 3 osobnych technicznych wierszach EF Core dla jednej operacji dodania aneksu. Grupowanie po <code>CorrelationId</code>, tłumaczenie nazw kolumn na polskie etykiety (np. „Wartość brutto”, „Termin płatności”, „Zabezpieczenie środków”) oraz rozwiązywanie ID-ków na czytelne nazwy (numer umowy, nazwa kontrahenta z <code>Contractor</code>, nazwa pliku) to gigantyczny skok użyteczności.</p>
+        </li>
+        <li class="biz">
+          <h4>5. Wartość dla Skarbnika #2: Perspektywa kontroli RIO (eksport / raport + filtry kontrolne)</h4>
+          <p>Jak pracuje kontroler RIO? Pyta o: <em>(a) pełną historię konkretnej umowy (po numerze/przedmiocie, nie po GUID-zie!)</em>, <em>(b) kto i kiedy zmieniał kwoty / usuwał dokumenty / modyfikował umowy w badanym roku budżetowym</em>, <em>(c) wydruk / eksport (CSV lub widok do druku PDF) jako załącznik do protokołu kontroli</em>. Dodatkowo: wyeksponowanie <strong>zmian finansowych</strong> (kwoty brutto/netto, harmonogram, źródła finansowania) i <strong>zmian po dacie publikacji w CRU</strong> byłoby niesamowitym biznesowym wyróżnikiem!</p>
+        </li>
+        <li class="biz">
+          <h4>6. Wartość dla Skarbnika #3: Multi-tenancy (<code>OrganizationId</code>) i bezpieczeństwo</h4>
+          <p>W bazie jest <strong>58 różnych organizacji</strong>. W MVP bez pełnego logowania (OAuth/JWT) warto świadomie przewidzieć selektor organizacji (kontekst JST) w UI/API i wymuszać <code>OrganizationId</code> w każdym zapytaniu — z jasnym uzasadnieniem w README, że w środowisku samorządowym wyciek danych między gminami jest niedopuszczalny (i co świadomie odpuściliśmy: pełne SSO/RBAC).</p>
+        </li>
+        <li class="arch">
+          <h4>7. Pod kątem slajdu 4 (Architektura za 6 mies.: Podatki i Dotacje, brak ACID)</h4>
+          <p>Już teraz widać w bazie fundamenty tego problemu: <code>AuditLog</code> ma <code>CorrelationId</code> i jest zapisywany w jednej transakcji SQL razem z encją (ACID). Gdy pojawią się osobne bazy/serwisy (Umowy, Podatki, Dotacje) i np. aneks zapisze się w Umowach, a harmonogram w innym serwisie nie — tracisz atomowość SQL. To idealny grunt pod rozmowę o: <strong>Transactional Outbox + Event Bus (Kafka/Service Bus) + dedykowany Audit Read Store (append-only / partycjonowany)</strong>, <strong>CorrelationId / CausationId / Saga state</strong> (odróżnienie częściowego sukcesu / kompensacji od pełnej operacji) oraz <strong>KIEDY</strong> odpalić migrację (trigger: dopiero gdy pojawia się 2. źródło danych lub presja zapisu/retencji na SQL, a NIE teraz w MVP).</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const TABLES = [{"name": "Analyses", "rows": 632, "domain": "Analiza AI / OCR", "domainKey": "ai", "pks": ["AnalysisId"], "audited": false, "fksOut": [], "fksIn": ["ContractAnalysisResults.ParentAnalysisId → AnalysisId"], "indexes": [{"name": "PK_Analyses", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "AnalysisId"}], "columns": [{"name": "AnalysisId", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "DocumentType", "type": "nvarchar(MAX)", "nullable": false, "pk": false, "identity": false}, {"name": "AnalyzedFileId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "AnalyzedDocumentId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "Duration", "type": "time", "nullable": false, "pk": false, "identity": false}]}, {"name": "AnnexChange", "rows": 313, "domain": "Umowy i Aneksy", "domainKey": "core", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_AnnexChange", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "AnnexId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "CreatedDate", "type": "datetime2", "nullable": false, "pk": false, "identity": false}, {"name": "EffectiveDate", "type": "date", "nullable": true, "pk": false, "identity": false}, {"name": "ConclusionDate", "type": "date", "nullable": true, "pk": false, "identity": false}, {"name": "Subject", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "ContractNumber", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "ContractGrossValue", "type": "money", "nullable": true, "pk": false, "identity": false}, {"name": "PaymentDueDate", "type": "date", "nullable": true, "pk": false, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "ContractNetValue", "type": "money", "nullable": true, "pk": false, "identity": false}]}, {"name": "ApprovalFlow", "rows": 3, "domain": "Obieg Akceptacji", "domainKey": "approval", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_ApprovalFlow", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "UX_ApprovalFlow_OrganizationId_FlowKind", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "OrganizationId, FlowKind"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "FlowKind", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "IsEnabled", "type": "bit", "nullable": false, "pk": false, "identity": false}]}, {"name": "ApprovalFlowStep", "rows": 4, "domain": "Obieg Akceptacji", "domainKey": "approval", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_ApprovalFlowStep", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_ApprovalFlowStep_OrganizationId_FlowKind", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId, FlowKind"}, {"name": "UX_ApprovalFlowStep_OrganizationId_FlowKind_StepOrder", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "OrganizationId, FlowKind, StepOrder"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "FlowKind", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "StepOrder", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "Name", "type": "nvarchar(255)", "nullable": false, "pk": false, "identity": false}, {"name": "Kind", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "MinGrossValue", "type": "money", "nullable": true, "pk": false, "identity": false}, {"name": "CanFixClassification", "type": "bit", "nullable": false, "pk": false, "identity": false}, {"name": "IsArchived", "type": "bit", "nullable": false, "pk": false, "identity": false}]}, {"name": "ApprovalFlowStepMember", "rows": 4, "domain": "Obieg Akceptacji", "domainKey": "approval", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_ApprovalFlowStepMember", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_ApprovalFlowStepMember_OrganizationId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId"}, {"name": "UX_ApprovalFlowStepMember_StepId_UserId", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "StepId, UserId"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "StepId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "UserId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "UserEmail", "type": "nvarchar(255)", "nullable": false, "pk": false, "identity": false}]}, {"name": "AuditLog", "rows": 8905, "domain": "Audyt", "domainKey": "audit", "pks": ["Id"], "audited": false, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_AuditLog", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_AuditLog_CorrelationId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "CorrelationId"}, {"name": "IX_AuditLog_EntityId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "EntityId"}, {"name": "IX_AuditLog_EntityType", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "EntityType"}, {"name": "IX_AuditLog_OrganizationId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId"}, {"name": "IX_AuditLog_ParentId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "ParentId"}, {"name": "IX_AuditLog_SubUnitId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "SubUnitId"}, {"name": "IX_AuditLog_UnitId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "UnitId"}], "columns": [{"name": "Id", "type": "int", "nullable": false, "pk": true, "identity": true}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "UserId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "UserEmail", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "Type", "type": "int", "nullable": false, "pk": false, "identity": false}, {"name": "EntityType", "type": "int", "nullable": false, "pk": false, "identity": false}, {"name": "CreatedDate", "type": "datetime2", "nullable": false, "pk": false, "identity": false}, {"name": "OldValues", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}, {"name": "NewValues", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}, {"name": "AffectedColumns", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}, {"name": "PrimaryKey", "type": "nvarchar(1024)", "nullable": true, "pk": false, "identity": false}, {"name": "EntityId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "ParentId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "CorrelationId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "SubUnitId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "UnitId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}]}, {"name": "ClassificationSuggestion", "rows": 1, "domain": "Analiza AI / OCR", "domainKey": "ai", "pks": ["Id"], "audited": false, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_ClassificationSuggestion", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_ClassificationSuggestion_DocumentId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "DocumentId"}, {"name": "IX_ClassificationSuggestion_OrganizationId_CreatedAt", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId, CreatedAt"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "UnitId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "DocumentId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "CreatedAt", "type": "datetime2", "nullable": false, "pk": false, "identity": false}, {"name": "PlanYear", "type": "int", "nullable": false, "pk": false, "identity": false}, {"name": "ModelStatus", "type": "nvarchar(20)", "nullable": false, "pk": false, "identity": false}, {"name": "Model", "type": "nvarchar(64)", "nullable": true, "pk": false, "identity": false}, {"name": "PromptVersion", "type": "nvarchar(12)", "nullable": true, "pk": false, "identity": false}, {"name": "LatencyMs", "type": "int", "nullable": true, "pk": false, "identity": false}, {"name": "InputTokens", "type": "int", "nullable": true, "pk": false, "identity": false}, {"name": "CacheCreationInputTokens", "type": "int", "nullable": true, "pk": false, "identity": false}, {"name": "CacheReadInputTokens", "type": "int", "nullable": true, "pk": false, "identity": false}, {"name": "OutputTokens", "type": "int", "nullable": true, "pk": false, "identity": false}, {"name": "ModelPositions", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}, {"name": "RejectedOutsidePlan", "type": "int", "nullable": false, "pk": false, "identity": false}, {"name": "AlgorithmPositions", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}, {"name": "HistoryExamples", "type": "int", "nullable": true, "pk": false, "identity": false}, {"name": "HistoryExamplesInPlanClassification", "type": "int", "nullable": true, "pk": false, "identity": false}, {"name": "Shown", "type": "nvarchar(20)", "nullable": true, "pk": false, "identity": false}, {"name": "ChosenPositionKey", "type": "nvarchar(450)", "nullable": true, "pk": false, "identity": false}, {"name": "ChosenFrom", "type": "nvarchar(20)", "nullable": true, "pk": false, "identity": false}, {"name": "ChosenRank", "type": "int", "nullable": true, "pk": false, "identity": false}]}, {"name": "ContractAnalysisResults", "rows": 468, "domain": "Analiza AI / OCR", "domainKey": "ai", "pks": ["ParentAnalysisId"], "audited": false, "fksOut": ["ParentAnalysisId → Analyses.AnalysisId (CASCADE)"], "fksIn": [], "indexes": [{"name": "PK_ContractAnalysisResults", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "ParentAnalysisId"}], "columns": [{"name": "ParentAnalysisId", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "Number", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}, {"name": "InternalNumber", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}, {"name": "EffectiveDate", "type": "date", "nullable": true, "pk": false, "identity": false}, {"name": "ExecutionDate", "type": "date", "nullable": true, "pk": false, "identity": false}, {"name": "ConclusionDate", "type": "date", "nullable": true, "pk": false, "identity": false}, {"name": "GrossValue", "type": "bigint", "nullable": true, "pk": false, "identity": false}, {"name": "NetValue", "type": "bigint", "nullable": true, "pk": false, "identity": false}, {"name": "Subject", "type": "nvarchar(MAX)", "nullable": false, "pk": false, "identity": false}, {"name": "OutgoingContractType", "type": "smallint", "nullable": true, "pk": false, "identity": false}, {"name": "NumberConfidence", "type": "float", "nullable": true, "pk": false, "identity": false}, {"name": "InternalNumberConfidence", "type": "float", "nullable": true, "pk": false, "identity": false}, {"name": "EffectiveDateConfidence", "type": "float", "nullable": true, "pk": false, "identity": false}, {"name": "ExecutionDateConfidence", "type": "float", "nullable": true, "pk": false, "identity": false}, {"name": "ConclusionDateConfidence", "type": "float", "nullable": true, "pk": false, "identity": false}, {"name": "GrossValueConfidence", "type": "float", "nullable": true, "pk": false, "identity": false}, {"name": "NetValueConfidence", "type": "float", "nullable": true, "pk": false, "identity": false}, {"name": "SubjectConfidence", "type": "float", "nullable": true, "pk": false, "identity": false}]}, {"name": "ContractChange", "rows": 464, "domain": "Umowy i Aneksy", "domainKey": "core", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_ContractChange", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_ContractChange_DocumentId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "DocumentId"}, {"name": "UX_ContractChange_Expiry_NoAnnex", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "DocumentId, OrganizationId"}, {"name": "UX_ContractChange_SourceAnnexId", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "SourceAnnexId"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "DocumentId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "ChangeType", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "ChangeDate", "type": "date", "nullable": false, "pk": false, "identity": false}, {"name": "Comment", "type": "nvarchar(1024)", "nullable": false, "pk": false, "identity": false}, {"name": "SourceAnnexId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "CreatedDate", "type": "datetimeoffset", "nullable": false, "pk": false, "identity": false}]}, {"name": "ContractFunding", "rows": 117, "domain": "Finanse i Budżet", "domainKey": "finance", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_ContractFunding", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_ContractFunding_ContractId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "ContractId"}, {"name": "IX_ContractFunding_FundingContractId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "FundingContractId"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "ContractId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "Value", "type": "money", "nullable": true, "pk": false, "identity": false}, {"name": "Type", "type": "int", "nullable": false, "pk": false, "identity": false}, {"name": "FundingContractId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "Name", "type": "nvarchar(256)", "nullable": true, "pk": false, "identity": false}, {"name": "IsForeignFunding", "type": "bit", "nullable": false, "pk": false, "identity": false}]}, {"name": "Contractor", "rows": 611, "domain": "Kontrahenci i Tagi", "domainKey": "meta", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": ["Representative.ContractorId → Id"], "indexes": [{"name": "PK_Contractor", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_Contractor_OrganizationId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "Type", "type": "int", "nullable": false, "pk": false, "identity": false}, {"name": "TaxNumber", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "Name", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "PhoneNumber", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "Email", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}]}, {"name": "ContractorAddress", "rows": 611, "domain": "Kontrahenci i Tagi", "domainKey": "meta", "pks": ["Id"], "audited": false, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_ContractorAddress", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "ContractorId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "Address", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "ZipCode", "type": "nvarchar(10)", "nullable": true, "pk": false, "identity": false}, {"name": "Country", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "City", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}]}, {"name": "CruApiKeys", "rows": 112, "domain": "CRU i Jawność", "domainKey": "cru", "pks": ["Id"], "audited": false, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_CruApiKeys", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_CruApiKeys_OrganizationId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId"}, {"name": "IX_CruApiKeys_OrganizationId_UserId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId, UserId"}, {"name": "UX_CruApiKeys_OrgId_UserId_UnitConstId_IsTest_Active", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "OrganizationId, UserId, UnitConstId, IsTest"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "UserId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "UnitConstId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "EncryptedApiKey", "type": "nvarchar(1000)", "nullable": false, "pk": false, "identity": false}, {"name": "Regon", "type": "nvarchar(14)", "nullable": true, "pk": false, "identity": false}, {"name": "IsTest", "type": "bit", "nullable": false, "pk": false, "identity": false}, {"name": "CreatedAt", "type": "datetimeoffset", "nullable": false, "pk": false, "identity": false}, {"name": "UpdatedAt", "type": "datetimeoffset", "nullable": true, "pk": false, "identity": false}, {"name": "IsActive", "type": "bit", "nullable": false, "pk": false, "identity": false}]}, {"name": "CruPublications", "rows": 266, "domain": "CRU i Jawność", "domainKey": "cru", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_CruPublications", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_CruPublications_OrganizationId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId"}, {"name": "UX_CruPublications_ContractId_IsTest", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "ContractId, IsTest"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "ContractId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "CruSystemNumber", "type": "bigint", "nullable": true, "pk": false, "identity": false}, {"name": "CruAgreementId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "PublishedAt", "type": "datetimeoffset", "nullable": false, "pk": false, "identity": false}, {"name": "PublishedBy", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "IsTest", "type": "bit", "nullable": false, "pk": false, "identity": false}, {"name": "SentPayload", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}, {"name": "SentPayloadAt", "type": "datetimeoffset", "nullable": true, "pk": false, "identity": false}, {"name": "IsWithdrawn", "type": "bit", "nullable": false, "pk": false, "identity": false}, {"name": "CruContractStatus", "type": "nvarchar(20)", "nullable": true, "pk": false, "identity": false}, {"name": "CruExternalSystemId", "type": "nvarchar(256)", "nullable": true, "pk": false, "identity": false}, {"name": "HasPublishedUpdate", "type": "bit", "nullable": false, "pk": false, "identity": false}, {"name": "CruSyncedAt", "type": "datetimeoffset", "nullable": true, "pk": false, "identity": false}, {"name": "CruDetailsPayload", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}]}, {"name": "Disclosure", "rows": 31, "domain": "CRU i Jawność", "domainKey": "cru", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_Disclosure", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_Disclosure_DocumentId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "DocumentId"}, {"name": "UX_Disclosure_DocumentId_Scope_ContractorConstId", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "DocumentId, Scope, ContractorConstId"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "DocumentId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "ContractorConstId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "Scope", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "Basis", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "ExcludingAuthority", "type": "nvarchar(255)", "nullable": false, "pk": false, "identity": false}, {"name": "Comment", "type": "nvarchar(1024)", "nullable": true, "pk": false, "identity": false}]}, {"name": "DocumentApprovalEvent", "rows": 30, "domain": "Obieg Akceptacji", "domainKey": "approval", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_DocumentApprovalEvent", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_DocumentApprovalEvent_DocumentId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "DocumentId"}, {"name": "IX_DocumentApprovalEvent_OrganizationId_DocumentId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId, DocumentId"}, {"name": "UX_DocumentApprovalEvent_DocumentId_Round_Submitted", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "DocumentId, Round"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "DocumentId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "Round", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "StepOrder", "type": "smallint", "nullable": true, "pk": false, "identity": false}, {"name": "Action", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "Comment", "type": "nvarchar(1024)", "nullable": true, "pk": false, "identity": false}, {"name": "UserId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "UserEmail", "type": "nvarchar(255)", "nullable": false, "pk": false, "identity": false}, {"name": "ImpersonatedUserId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "CreatedDate", "type": "datetimeoffset", "nullable": false, "pk": false, "identity": false}, {"name": "EngagementId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}]}, {"name": "DocumentApprovalRoundStep", "rows": 8, "domain": "Obieg Akceptacji", "domainKey": "approval", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_DocumentApprovalRoundStep", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_DocumentApprovalRoundStep_OrganizationId_DocumentId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId, DocumentId"}, {"name": "UX_DocumentApprovalRoundStep_DocumentId_Round_StepOrder", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "DocumentId, Round, StepOrder"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "DocumentId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "Round", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "StepOrder", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "StepId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "Name", "type": "nvarchar(255)", "nullable": false, "pk": false, "identity": false}, {"name": "Kind", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "CanFixClassification", "type": "bit", "nullable": false, "pk": false, "identity": false}]}, {"name": "DocumentBudgetPosition", "rows": 4, "domain": "Finanse i Budżet", "domainKey": "finance", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_DocumentBudgetPosition", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_DocumentBudgetPosition_DocumentId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "DocumentId"}, {"name": "IX_DocumentBudgetPosition_OrganizationId_Year_PositionKey", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId, Year, PositionKey"}, {"name": "UX_DocumentBudgetPosition_DocumentId_Year_PositionKey", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "DocumentId, Year, PositionKey"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "DocumentId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "Year", "type": "int", "nullable": false, "pk": false, "identity": false}, {"name": "Section", "type": "char(3)", "nullable": true, "pk": false, "identity": false}, {"name": "Chapter", "type": "char(5)", "nullable": true, "pk": false, "identity": false}, {"name": "Paragraph", "type": "char(3)", "nullable": true, "pk": false, "identity": false}, {"name": "P4", "type": "char(1)", "nullable": true, "pk": false, "identity": false}, {"name": "Group", "type": "nvarchar(5)", "nullable": true, "pk": false, "identity": false}, {"name": "Kind", "type": "nvarchar(30)", "nullable": false, "pk": false, "identity": false}, {"name": "BudgetPart", "type": "nvarchar(30)", "nullable": false, "pk": false, "identity": false}, {"name": "TaskId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "UnitConstId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "PositionKey", "type": "nvarchar(400)", "nullable": false, "pk": false, "identity": false}, {"name": "Label", "type": "nvarchar(500)", "nullable": true, "pk": false, "identity": false}, {"name": "Amount", "type": "money", "nullable": false, "pk": false, "identity": false}, {"name": "SortOrder", "type": "int", "nullable": false, "pk": false, "identity": false}]}, {"name": "DocumentHeader", "rows": 2329, "domain": "Umowy i Aneksy", "domainKey": "core", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_DocumentHeader", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_DocumentHeader_CopiedFromContractId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "CopiedFromContractId"}, {"name": "IX_DocumentHeader_OrdererId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrdererId"}, {"name": "IX_DocumentHeader_OrganizationId_ApprovalStatus", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId, ApprovalStatus"}, {"name": "IX_DocumentHeader_OrganizationId_DeletedDate_DocumentType", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId, DeletedDate, DocumentType"}, {"name": "IX_DocumentHeader_OrganizationId_ProcurementBasisId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId, ProcurementBasisId"}, {"name": "IX_DocumentHeader_ParentId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "ParentId"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "Number", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "EffectiveDate", "type": "date", "nullable": true, "pk": false, "identity": false}, {"name": "ExecutionDate", "type": "date", "nullable": true, "pk": false, "identity": false}, {"name": "CreatedDate", "type": "datetime2", "nullable": true, "pk": false, "identity": false}, {"name": "ConclusionDate", "type": "date", "nullable": true, "pk": false, "identity": false}, {"name": "IndefinitePeriod", "type": "bit", "nullable": false, "pk": false, "identity": false}, {"name": "DocumentType", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "Subject", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "SubjectValueDescription", "type": "nvarchar(1500)", "nullable": true, "pk": false, "identity": false}, {"name": "ContractGrossValue", "type": "money", "nullable": true, "pk": false, "identity": false}, {"name": "ParentId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "Reason", "type": "nvarchar(1024)", "nullable": true, "pk": false, "identity": false}, {"name": "DeletedDate", "type": "datetime2", "nullable": true, "pk": false, "identity": false}, {"name": "PaymentDueDate", "type": "date", "nullable": true, "pk": false, "identity": false}, {"name": "TerminationDate", "type": "date", "nullable": true, "pk": false, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "EngagementId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "Confidentiality", "type": "smallint", "nullable": true, "pk": false, "identity": false}, {"name": "SubUnitId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "ContractType", "type": "smallint", "nullable": true, "pk": false, "identity": false}, {"name": "OutgoingContractType", "type": "smallint", "nullable": true, "pk": false, "identity": false}, {"name": "ContractorId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "ContractFlags", "type": "int", "nullable": true, "pk": false, "identity": false}, {"name": "ContractNetValue", "type": "money", "nullable": true, "pk": false, "identity": false}, {"name": "InternalNumber", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "OrdererId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "CreationSource", "type": "smallint", "nullable": true, "pk": false, "identity": false}, {"name": "CopiedFromContractId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "FundsSecured", "type": "bit", "nullable": false, "pk": false, "identity": false}, {"name": "ApprovalStatus", "type": "smallint", "nullable": true, "pk": false, "identity": false}, {"name": "ProcurementBasisId", "type": "int", "nullable": true, "pk": false, "identity": false}, {"name": "ProcurementBasisText", "type": "nvarchar(1024)", "nullable": true, "pk": false, "identity": false}, {"name": "CreatedByName", "type": "nvarchar(124)", "nullable": true, "pk": false, "identity": false}]}, {"name": "DocumentRepresentative", "rows": 16, "domain": "Kontrahenci i Tagi", "domainKey": "meta", "pks": ["DocumentId", "DocumentType", "RepresentativeId"], "audited": true, "fksOut": ["RepresentativeId → Representative.Id (CASCADE)"], "fksIn": [], "indexes": [{"name": "PK_DocumentRepresentative", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "DocumentId, DocumentType, RepresentativeId"}, {"name": "IX_DocumentRepresentative_DocumentId_DocumentType", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "DocumentId, DocumentType"}], "columns": [{"name": "DocumentId", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "DocumentType", "type": "smallint", "nullable": false, "pk": true, "identity": false}, {"name": "RepresentativeId", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}]}, {"name": "DocumentTemplate", "rows": 2, "domain": "Konfiguracja i System", "domainKey": "system", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_DocumentTemplate", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "UX_DocumentTemplate_OrganizationId_TemplateKind_TargetDocumentKind", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "OrganizationId, TemplateKind, TargetDocumentKind"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "TemplateKind", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "Config", "type": "nvarchar(MAX)", "nullable": false, "pk": false, "identity": false}, {"name": "UpdatedAt", "type": "datetimeoffset", "nullable": false, "pk": false, "identity": false}, {"name": "UpdatedBy", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "UpdatedByEmail", "type": "nvarchar(255)", "nullable": false, "pk": false, "identity": false}, {"name": "TargetDocumentKind", "type": "smallint", "nullable": true, "pk": false, "identity": false}]}, {"name": "DocumentTemplateField", "rows": 0, "domain": "Konfiguracja i System", "domainKey": "system", "pks": ["Id"], "audited": false, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_DocumentTemplateField", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "UX_DocumentTemplateField_OrganizationId_TemplateKind_Key", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "OrganizationId, TemplateKind, Key"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "TemplateKind", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "Key", "type": "nvarchar(100)", "nullable": false, "pk": false, "identity": false}, {"name": "Label", "type": "nvarchar(255)", "nullable": false, "pk": false, "identity": false}, {"name": "Hint", "type": "nvarchar(500)", "nullable": true, "pk": false, "identity": false}, {"name": "Type", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "Options", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}, {"name": "DefaultValue", "type": "nvarchar(1000)", "nullable": true, "pk": false, "identity": false}, {"name": "IsRequired", "type": "bit", "nullable": false, "pk": false, "identity": false}, {"name": "RequiredSince", "type": "datetimeoffset", "nullable": true, "pk": false, "identity": false}, {"name": "PrintLabel", "type": "bit", "nullable": false, "pk": false, "identity": false}, {"name": "IsActive", "type": "bit", "nullable": false, "pk": false, "identity": false}, {"name": "CreatedAt", "type": "datetimeoffset", "nullable": false, "pk": false, "identity": false}]}, {"name": "DocumentTemplateFieldValue", "rows": 0, "domain": "Konfiguracja i System", "domainKey": "system", "pks": ["Id"], "audited": false, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_DocumentTemplateFieldValue", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_DocumentTemplateFieldValue_FieldId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "FieldId"}, {"name": "UX_DocumentTemplateFieldValue_DocumentId_FieldId", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "DocumentId, FieldId"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "DocumentId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "FieldId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "Value", "type": "nvarchar(4000)", "nullable": false, "pk": false, "identity": false}]}, {"name": "EmailSummaryLogs", "rows": 189, "domain": "Konfiguracja i System", "domainKey": "system", "pks": ["Id"], "audited": false, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_EmailSummaryLogs", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "UQ_EmailSummaryLogs_OrganizationId_Type_Year_Month", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "OrganizationId, Type, Year, Month"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "Type", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "SentAt", "type": "datetime2", "nullable": false, "pk": false, "identity": false}, {"name": "Year", "type": "int", "nullable": false, "pk": false, "identity": false}, {"name": "Month", "type": "int", "nullable": false, "pk": false, "identity": false}, {"name": "Quarter", "type": "int", "nullable": true, "pk": false, "identity": false}, {"name": "Success", "type": "bit", "nullable": false, "pk": false, "identity": false}, {"name": "ErrorMessage", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}]}, {"name": "File", "rows": 1050, "domain": "Umowy i Aneksy", "domainKey": "core", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_File", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_File_ParentId_ParentType_DeletedDate", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "ParentId, ParentType, DeletedDate"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "Name", "type": "nvarchar(255)", "nullable": false, "pk": false, "identity": false}, {"name": "Extension", "type": "nvarchar(255)", "nullable": false, "pk": false, "identity": false}, {"name": "Type", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "DeletedDate", "type": "datetime2", "nullable": true, "pk": false, "identity": false}, {"name": "CreatedDate", "type": "datetime2", "nullable": false, "pk": false, "identity": false}, {"name": "ParentType", "type": "smallint", "nullable": true, "pk": false, "identity": false}, {"name": "ParentId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}]}, {"name": "IdentityMap", "rows": 1971, "domain": "Konfiguracja i System", "domainKey": "system", "pks": ["IdentityId", "Type"], "audited": false, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_IdentityMap", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "IdentityId, Type"}, {"name": "IX_IdentityMap_MappedId_OrganizationId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "MappedId, OrganizationId"}], "columns": [{"name": "IdentityId", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "MappedId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "Type", "type": "smallint", "nullable": false, "pk": true, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}]}, {"name": "Invoice", "rows": 2447, "domain": "Finanse i Budżet", "domainKey": "finance", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_Invoice", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_Invoice_DocumentId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "DocumentId"}, {"name": "IX_Invoice_InvoiceStatus", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "InvoiceStatus"}, {"name": "IX_Invoice_OrganizationId_DeletedDate", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId, DeletedDate"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "DocumentId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "Number", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "Description", "type": "nvarchar(1024)", "nullable": true, "pk": false, "identity": false}, {"name": "NetValue", "type": "money", "nullable": true, "pk": false, "identity": false}, {"name": "GrossValue", "type": "money", "nullable": true, "pk": false, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "PaymentDueDate", "type": "date", "nullable": true, "pk": false, "identity": false}, {"name": "IssueDate", "type": "date", "nullable": true, "pk": false, "identity": false}, {"name": "CreatedDate", "type": "datetime2", "nullable": true, "pk": false, "identity": false}, {"name": "DeletedDate", "type": "datetime2", "nullable": true, "pk": false, "identity": false}, {"name": "EngagementId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "Confidentiality", "type": "smallint", "nullable": true, "pk": false, "identity": false}, {"name": "SubUnitId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "ContractorId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "InvoiceFlags", "type": "int", "nullable": true, "pk": false, "identity": false}, {"name": "InvoiceStatus", "type": "smallint", "nullable": false, "pk": false, "identity": false}]}, {"name": "InvoiceAnalysisResults", "rows": 164, "domain": "Analiza AI / OCR", "domainKey": "ai", "pks": ["ParentAnalysisId"], "audited": false, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_InvoiceAnalysisResults", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "ParentAnalysisId"}], "columns": [{"name": "ParentAnalysisId", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "Number", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}, {"name": "Description", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}, {"name": "TaxNumber", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}, {"name": "IssueDate", "type": "date", "nullable": true, "pk": false, "identity": false}, {"name": "PaymentDueDate", "type": "date", "nullable": true, "pk": false, "identity": false}, {"name": "GrossValue", "type": "bigint", "nullable": true, "pk": false, "identity": false}, {"name": "NetValue", "type": "bigint", "nullable": true, "pk": false, "identity": false}, {"name": "IsPublicProcurement", "type": "bit", "nullable": true, "pk": false, "identity": false}]}, {"name": "Note", "rows": 401, "domain": "Umowy i Aneksy", "domainKey": "core", "pks": ["Id"], "audited": false, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_Note", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "ParentId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "ParentType", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "Note", "type": "nvarchar(1024)", "nullable": true, "pk": false, "identity": false}]}, {"name": "Obligations", "rows": 206, "domain": "Finanse i Budżet", "domainKey": "finance", "pks": ["Id"], "audited": true, "fksOut": ["PositionKeyId → PositionKeys.Id (CASCADE)"], "fksIn": [], "indexes": [{"name": "PK_Obligations", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_Obligations_InvoiceId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "InvoiceId"}, {"name": "IX_Obligations_OrganizationId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId"}, {"name": "IX_Obligations_ParentContractId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "ParentContractId"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "Value", "type": "money", "nullable": false, "pk": false, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "DeletedAt", "type": "datetime2", "nullable": true, "pk": false, "identity": false}, {"name": "ParentContractId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "InvoiceId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "PositionKeyId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}]}, {"name": "OrganizationSettings", "rows": 5, "domain": "Konfiguracja i System", "domainKey": "system", "pks": ["Id"], "audited": false, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_OrganizationSettings", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "PublicProcurementThreshold", "type": "money", "nullable": true, "pk": false, "identity": false}, {"name": "BuyerName", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "BuyerTaxNumber", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "BuyerAddress", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "BuyerZipCode", "type": "nvarchar(10)", "nullable": true, "pk": false, "identity": false}, {"name": "BuyerCity", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "BuyerCountry", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "BuyerUnitId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "BuyerAdditionalInfo", "type": "nvarchar(500)", "nullable": true, "pk": false, "identity": false}, {"name": "ClassificationSuggestionsByModel", "type": "bit", "nullable": false, "pk": false, "identity": false}, {"name": "PaymentControlTemplateMapping", "type": "nvarchar(400)", "nullable": true, "pk": false, "identity": false}]}, {"name": "OrganizationUnitRecipient", "rows": 0, "domain": "Konfiguracja i System", "domainKey": "system", "pks": ["Id"], "audited": false, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_OrganizationUnitRecipient", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "UX_OrganizationUnitRecipient_OrganizationId_UnitId", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "OrganizationId, UnitId"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "UnitId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "RecipientName", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "RecipientTaxNumber", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "RecipientAddress", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "RecipientZipCode", "type": "nvarchar(10)", "nullable": true, "pk": false, "identity": false}, {"name": "RecipientCity", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "RecipientCountry", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "CreatedAt", "type": "datetime2", "nullable": false, "pk": false, "identity": false}, {"name": "UpdatedAt", "type": "datetime2", "nullable": true, "pk": false, "identity": false}]}, {"name": "PaymentControlAnnotation", "rows": 0, "domain": "Finanse i Budżet", "domainKey": "finance", "pks": ["Id"], "audited": false, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_PaymentControlAnnotation", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_PaymentControlAnnotation_OrganizationId_DocumentType_DocumentId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId, DocumentType, DocumentId"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "DocumentType", "type": "smallint", "nullable": false, "pk": false, "identity": false}, {"name": "DocumentId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "Text", "type": "nvarchar(2000)", "nullable": false, "pk": false, "identity": false}, {"name": "CreatedBy", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "CreatedByEmail", "type": "nvarchar(255)", "nullable": false, "pk": false, "identity": false}, {"name": "CreatedAt", "type": "datetime2", "nullable": false, "pk": false, "identity": false}, {"name": "DeletedBy", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "DeletedByEmail", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "DeletedAt", "type": "datetime2", "nullable": true, "pk": false, "identity": false}]}, {"name": "PaymentSchedule", "rows": 937, "domain": "Finanse i Budżet", "domainKey": "finance", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_PaymentSchedule", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_PaymentSchedule_DocumentId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "DocumentId"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "DocumentId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "PaymentDate", "type": "date", "nullable": false, "pk": false, "identity": false}, {"name": "PaymentValue", "type": "money", "nullable": true, "pk": false, "identity": false}, {"name": "CreatedDate", "type": "datetime2", "nullable": false, "pk": false, "identity": false}]}, {"name": "PositionKeys", "rows": 206, "domain": "Finanse i Budżet", "domainKey": "finance", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": ["Obligations.PositionKeyId → Id"], "indexes": [{"name": "PK_PositionKeys", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "FlowType", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "Section", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "Chapter", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "Paragraph", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "P4", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "Group", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "Kind", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "BudgetPart", "type": "nvarchar(255)", "nullable": true, "pk": false, "identity": false}, {"name": "TaskId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "OrgUnitConstId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}]}, {"name": "ProcurementBasis", "rows": 8, "domain": "Umowy i Aneksy", "domainKey": "core", "pks": ["Id"], "audited": false, "fksOut": ["BaseId → ProcurementBasis.Id (NO_ACTION)"], "fksIn": ["ProcurementBasis.BaseId → Id"], "indexes": [{"name": "PK_ProcurementBasis", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_ProcurementBasis_OrganizationId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "OrganizationId"}, {"name": "UX_ProcurementBasis_OrganizationId_BaseId", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "OrganizationId, BaseId"}], "columns": [{"name": "Id", "type": "int", "nullable": false, "pk": true, "identity": true}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "BaseId", "type": "int", "nullable": true, "pk": false, "identity": false}, {"name": "Name", "type": "nvarchar(128)", "nullable": true, "pk": false, "identity": false}, {"name": "PrintText", "type": "nvarchar(1024)", "nullable": true, "pk": false, "identity": false}, {"name": "Kind", "type": "tinyint", "nullable": false, "pk": false, "identity": false}, {"name": "IsActive", "type": "bit", "nullable": false, "pk": false, "identity": false}, {"name": "SortOrder", "type": "int", "nullable": false, "pk": false, "identity": false}, {"name": "CreatedAt", "type": "datetime2", "nullable": false, "pk": false, "identity": false}, {"name": "UpdatedAt", "type": "datetime2", "nullable": true, "pk": false, "identity": false}, {"name": "DeletedAt", "type": "datetime2", "nullable": true, "pk": false, "identity": false}]}, {"name": "Representative", "rows": 34, "domain": "Kontrahenci i Tagi", "domainKey": "meta", "pks": ["Id"], "audited": true, "fksOut": ["ContractorId → Contractor.Id (CASCADE)"], "fksIn": ["DocumentRepresentative.RepresentativeId → Id"], "indexes": [{"name": "PK_Representative", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "ContractorId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "Name", "type": "nvarchar(MAX)", "nullable": false, "pk": false, "identity": false}, {"name": "Email", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}, {"name": "PhoneNumber", "type": "nvarchar(MAX)", "nullable": true, "pk": false, "identity": false}]}, {"name": "SavedListView", "rows": 6, "domain": "Konfiguracja i System", "domainKey": "system", "pks": ["Id"], "audited": false, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_SavedListView", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}, {"name": "IX_SavedListView_UserId_ListKey", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "UserId, ListKey"}, {"name": "UX_SavedListView_UserId_ListKey_Name", "type": "NONCLUSTERED", "pk": false, "unique": true, "cols": "UserId, ListKey, Name"}], "columns": [{"name": "Id", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "UserId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": false, "pk": false, "identity": false}, {"name": "ListKey", "type": "nvarchar(100)", "nullable": false, "pk": false, "identity": false}, {"name": "Name", "type": "nvarchar(100)", "nullable": false, "pk": false, "identity": false}, {"name": "QueryState", "type": "nvarchar(MAX)", "nullable": false, "pk": false, "identity": false}, {"name": "CreatedAt", "type": "datetime2", "nullable": false, "pk": false, "identity": false}, {"name": "DeletedDate", "type": "datetime2", "nullable": true, "pk": false, "identity": false}]}, {"name": "Tag", "rows": 82, "domain": "Kontrahenci i Tagi", "domainKey": "meta", "pks": ["Id"], "audited": true, "fksOut": [], "fksIn": ["TagAssignment.TagId → Id", "TagRelation.TagId → Id"], "indexes": [{"name": "PK_Tag", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "Id"}], "columns": [{"name": "Id", "type": "int", "nullable": false, "pk": true, "identity": true}, {"name": "OrganizationId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "Label", "type": "nvarchar(64)", "nullable": true, "pk": false, "identity": false}, {"name": "CreatedAt", "type": "datetime2", "nullable": false, "pk": false, "identity": false}]}, {"name": "TagAssignment", "rows": 95, "domain": "Kontrahenci i Tagi", "domainKey": "meta", "pks": ["ParentId", "ParentType", "TagId"], "audited": true, "fksOut": ["TagId → Tag.Id (CASCADE)"], "fksIn": [], "indexes": [{"name": "PK_TagAssignment", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "ParentId, ParentType, TagId"}], "columns": [{"name": "ParentId", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "ParentType", "type": "smallint", "nullable": false, "pk": true, "identity": false}, {"name": "TagId", "type": "int", "nullable": false, "pk": true, "identity": false}]}, {"name": "TagRelation", "rows": 105, "domain": "Kontrahenci i Tagi", "domainKey": "meta", "pks": ["RelationId", "RelationType", "TagId"], "audited": true, "fksOut": ["TagId → Tag.Id (CASCADE)"], "fksIn": [], "indexes": [{"name": "PK_TagRelation", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "RelationId, RelationType, TagId"}], "columns": [{"name": "RelationId", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "RelationType", "type": "smallint", "nullable": false, "pk": true, "identity": false}, {"name": "TagId", "type": "int", "nullable": false, "pk": true, "identity": false}]}, {"name": "UserPersistence", "rows": 157, "domain": "Konfiguracja i System", "domainKey": "system", "pks": ["UserId"], "audited": false, "fksOut": [], "fksIn": [], "indexes": [{"name": "PK_UserPersistence", "type": "CLUSTERED", "pk": true, "unique": true, "cols": "UserId"}, {"name": "IX_UserPersistence_UserId", "type": "NONCLUSTERED", "pk": false, "unique": false, "cols": "UserId"}], "columns": [{"name": "UserId", "type": "uniqueidentifier", "nullable": false, "pk": true, "identity": false}, {"name": "ContextId", "type": "uniqueidentifier", "nullable": true, "pk": false, "identity": false}, {"name": "ContextType", "type": "smallint", "nullable": true, "pk": false, "identity": false}]}];
+
+// Tabs
+document.querySelectorAll('nav.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('section.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// Domain filters
+const domains = ['Wszystkie', ...new Set(TABLES.map(t => t.domain))];
+let activeDomain = 'Wszystkie';
+let allExpanded = false;
+
+const dfEl = document.getElementById('domainFilters');
+domains.forEach(dom => {
+  const b = document.createElement('button');
+  b.className = 'filter-pill' + (dom === 'Wszystkie' ? ' active' : '');
+  const cnt = dom === 'Wszystkie' ? TABLES.length : TABLES.filter(t => t.domain === dom).length;
+  b.textContent = `${dom} (${cnt})`;
+  b.onclick = () => {
+    activeDomain = dom;
+    dfEl.querySelectorAll('.filter-pill').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    renderTables();
+  };
+  dfEl.appendChild(b);
+});
+
+document.getElementById('tblSearch').addEventListener('input', renderTables);
+document.getElementById('onlyAudited').addEventListener('change', renderTables);
+document.getElementById('toggleAllBtn').addEventListener('click', () => {
+  allExpanded = !allExpanded;
+  document.querySelectorAll('.tbl-body').forEach(el => {
+    el.classList.toggle('collapsed', !allExpanded);
+  });
+});
+
+function renderTables() {
+  const q = document.getElementById('tblSearch').value.trim().toLowerCase();
+  const onlyAud = document.getElementById('onlyAudited').checked;
+  const filtered = TABLES.filter(t => {
+    if (activeDomain !== 'Wszystkie' && t.domain !== activeDomain) return false;
+    if (onlyAud && !t.audited) return false;
+    if (!q) return true;
+    if (t.name.toLowerCase().includes(q) || t.domain.toLowerCase().includes(q)) return true;
+    return t.columns.some(c => c.name.toLowerCase().includes(q));
+  });
+
+  document.getElementById('tableCountInfo').textContent = `Wyświetlono ${filtered.length} z ${TABLES.length} tabel (kliknij nagłówek tabeli, aby rozwinąć kolumny i indeksy).`;
+
+  const grid = document.getElementById('tableGrid');
+  grid.innerHTML = '';
+  filtered.forEach(t => {
+    const card = document.createElement('div');
+    card.className = 'tbl-card' + (t.audited ? ' is-audited' : '');
+
+    const colsHtml = t.columns.map(c => {
+      const match = q && c.name.toLowerCase().includes(q);
+      return `<li style="${match ? 'background:#fef3c7;' : ''}">
+        <span class="col-name">${c.pk ? '🔑 ' : ''}${c.name}${c.nullable ? '?' : ''}</span>
+        <span class="col-type">${c.type}</span>
+      </li>`;
+    }).join('');
+
+    const fkHtml = (t.fksOut.length || t.fksIn.length) ? `
+      <div class="fk-box">
+        ${t.fksOut.length ? '<div><strong>FK wychodzące:</strong> ' + t.fksOut.join('; ') + '</div>' : ''}
+        ${t.fksIn.length ? '<div><strong>FK przychodzące:</strong> ' + t.fksIn.join('; ') + '</div>' : ''}
+      </div>` : '';
+
+    const idxHtml = t.indexes.length ? `
+      <div class="fk-box">
+        <strong>Indeksy (${t.indexes.length}):</strong>
+        ${t.indexes.map(ix => `<div><code>${ix.cols}</code> <span class="muted">(${ix.pk ? 'PK' : (ix.unique ? 'UNQ' : 'IX')})</span></div>`).join('')}
+      </div>` : '';
+
+    const shouldOpen = allExpanded || (q.length > 0);
+    card.innerHTML = `
+      <div class="tbl-head">
+        <div>
+          <h4>dbo.${t.name}</h4>
+          <span class="muted">${t.domain} · ${t.columns.length} kol.</span>
+        </div>
+        <div class="tbl-meta">
+          ${t.audited ? '<span class="badge badge-blue">AuditLog</span>' : ''}
+          <span class="badge badge-purple">${t.rows.toLocaleString('pl-PL')} rows</span>
+        </div>
+      </div>
+      <div class="tbl-body ${shouldOpen ? '' : 'collapsed'}">
+        <ul class="col-list">${colsHtml}</ul>
+        ${fkHtml}
+        ${idxHtml}
+      </div>
+    `;
+    card.querySelector('.tbl-head').onclick = () => {
+      card.querySelector('.tbl-body').classList.toggle('collapsed');
+    };
+    grid.appendChild(card);
+  });
+}
+
+renderTables();
+</script>
+</body>
+</html>

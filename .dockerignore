@@ -1,0 +1,17 @@
+.git
+.gitignore
+_artifacts
+.local
+Library
+backend/tests
+backend/**/bin
+backend/**/obj
+frontend/node_modules
+frontend/dist
+**/*.user
+**/*.suo
+.env
+.env.*
+**/appsettings.Development.json
+**/appsettings.Local.json
+.DS_Store

@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slajd 4 — Architektura i ewolucja za +6 miesięcy | Publink</title>
+  <style>
+    :root {
+      --navy: #1A2569;
+      --accent: #0369A1;
+      --bg: #F6F8FC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #475569;
+      --green-bg: #DCFCE7;
+      --green-tx: #166534;
+      --amber-bg: #FEF3C7;
+      --amber-tx: #92400E;
+      --red-bg: #FEE2E2;
+      --red-tx: #991B1B;
+      --blue-bg: #E0F2FE;
+      --blue-tx: #075985;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 32px 20px 64px;
+    }
+
+    .container { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+
+    .hero {
+      background: linear-gradient(135deg, var(--navy) 0%, #24338A 70%, #3745A8 100%);
+      color: #FFFFFF;
+      border-radius: 16px;
+      padding: 30px 34px;
+    }
+    .kicker {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #BAE6FD;
+      margin-bottom: 8px;
+    }
+    .hero h1 { font-size: 27px; font-weight: 800; line-height: 1.25; margin-bottom: 10px; }
+    .hero p { font-size: 15px; color: #E2E8F0; max-width: 780px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 26px;
+      box-shadow: 0 1px 3px rgba(26, 37, 105, 0.05);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 18.5px; font-weight: 800; color: var(--navy); }
+    .card-sub { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
+
+    .seg {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .seg button {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .seg button.active {
+      background: var(--navy);
+      color: #FFFFFF;
+    }
+
+    .diagram-box {
+      background: #FAFCFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      overflow-x: auto;
+    }
+    .diagram-box svg { width: 100%; height: auto; display: block; min-width: 720px; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    @media (max-width: 820px) {
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .mini-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px 17px;
+    }
+    .mini-card h3 { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 5px; }
+    .mini-card p { font-size: 13px; color: var(--muted); }
+
+    .note-box {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      border-radius: 10px;
+      padding: 11px 15px;
+      font-size: 13px;
+      color: #1E3A8A;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .b-green { background: var(--green-bg); color: var(--green-tx); }
+    .b-amber { background: var(--amber-bg); color: var(--amber-tx); }
+    .b-red { background: var(--red-bg); color: var(--red-tx); }
+    .b-blue { background: var(--blue-bg); color: var(--blue-tx); }
+
+    .sim-steps { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+    .sim-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+    }
+    .sim-num {
+      flex: none;
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+    .sim-ui-preview {
+      margin-top: 12px;
+      border-radius: 10px;
+      padding: 14px 16px;
+      border-left: 4px solid var(--navy);
+      background: #F8FAFC;
+    }
+
+    pre {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 15px 17px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-x: auto;
+    }
+    .k { color: #7DD3FC; }
+    .s { color: #86EFAC; }
+    .n { color: #FDE68A; }
+
+    table.triggers {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.triggers th {
+      text-align: left;
+      padding: 9px 10px;
+      background: var(--bg);
+      color: var(--navy);
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+    }
+    table.triggers td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .footer-note {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.92em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <span class="kicker">Slajd 4 · Architektura i modelowanie domenowe</span>
+      <h1>Jak rozwiniemy historię zmian za +6 miesięcy (Umowy + Podatki + Dotacje)</h1>
+      <p>
+        Prosty, bezpieczny plan przejścia z jednej bazy SQL (<code>dbo.AuditLog</code>) do wspólnego dziennika zmian dla wielu modułów — bez blokujących transakcji rozproszonych, z poszanowaniem RODO i bez przedwczesnego komplikowania MVP.
+      </p>
+    </header>
+
+    <!-- 1. ARCHITECTURE COMPARISON -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>1. Architektura: Dziś (MVP) vs +6 miesięcy</h2>
+          <p class="card-sub">Przełącz widok, aby porównać obecny odczyt z jednej bazy z modelem wielomodułowym.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Wybierz etap architektury">
+          <button type="button" id="btn-mvp" onclick="setArch('mvp')">Dziś (MVP · 1 baza)</button>
+          <button type="button" id="btn-future" class="active" onclick="setArch('future')">+6 miesięcy (3 moduły)</button>
+        </div>
+      </div>
+
+      <div class="diagram-box" id="arch-mvp" style="display:none;">
+        <svg viewBox="0 0 900 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#1A2569" />
+            </marker>
+          </defs>
+          <rect x="20" y="55" width="210" height="88" rx="12" fill="#EEF2FF" stroke="#1A2569" stroke-width="2" />
+          <text x="125" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#1A2569">Moduł Umowy</text>
+          <text x="125" y="110" text-anchor="middle" font-size="12" fill="#475569">Zapis umowy + AuditLog</text>
+          <text x="125" y="128" text-anchor="middle" font-size="11" fill="#0369A1">1 baza SQL</text>
+
+          <line x1="230" y1="99" x2="315" y2="99" stroke="#1A2569" stroke-width="2" marker-end="url(#arr1)" />
+
+          <rect x="320" y="50" width="230" height="98" rx="12" fill="#FFFFFF" stroke="#0369A1" stroke-width="2" />
+          <text x="435" y="82" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">sqldb-umowy (Azure SQL)</text>
+          <text x="435" y="104" text-anchor="middle" font-size="12" fill="#475569">Tabele domenowe</text>
+          <text x="435" y="124" text-anchor="middle" font-size="12" font-weight="700" fill="#0369A1">+ dbo.AuditLog (8 905 wpisów)</text>
+
+          <line x1="550" y1="99" x2="635" y2="99" stroke="#1A2569" stroke-width="2" marker-end="url(#arr1)" />
+
+          <rect x="640" y="55" width="240" height="88" rx="12" fill="#F0FDF4" stroke="#166534" stroke-width="2" />
+          <text x="760" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#166534">Publink.Audit.Api + React</text>
+          <text x="760" y="110" text-anchor="middle" font-size="12" fill="#475569">Bezpośredni odczyt (NoTracking)</text>
+          <text x="760" y="128" text-anchor="middle" font-size="11" fill="#166534">Proste wdrożenie · brak narzutu</text>
+        </svg>
+      </div>
+
+      <div class="diagram-box" id="arch-future">
+        <svg viewBox="0 0 980 340" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#1A2569" />
+            </marker>
+          </defs>
+          <!-- 3 Modules -->
+          <rect x="16" y="20" width="210" height="82" rx="11" fill="#EEF2FF" stroke="#1A2569" stroke-width="2" />
+          <text x="121" y="48" text-anchor="middle" font-size="14" font-weight="700" fill="#1A2569">Moduł Umowy</text>
+          <text x="121" y="68" text-anchor="middle" font-size="12" fill="#475569">Baza SQL + tabela Outbox</text>
+          <text x="121" y="86" text-anchor="middle" font-size="11" fill="#0369A1">zapis + zdarzenie razem</text>
+
+          <rect x="16" y="124" width="210" height="82" rx="11" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" />
+          <text x="121" y="152" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">Moduł Podatki</text>
+          <text x="121" y="172" text-anchor="middle" font-size="12" fill="#475569">Baza SQL + tabela Outbox</text>
+          <text x="121" y="190" text-anchor="middle" font-size="11" fill="#7C3AED">szyfrowane PII podatników</text>
+
+          <rect x="16" y="228" width="210" height="82" rx="11" fill="#ECFEFF" stroke="#0891B2" stroke-width="2" />
+          <text x="121" y="256" text-anchor="middle" font-size="14" font-weight="700" fill="#155E75">Moduł Dotacje / FK</text>
+          <text x="121" y="276" text-anchor="middle" font-size="12" fill="#475569">Baza SQL + tabela Outbox</text>
+          <text x="121" y="294" text-anchor="middle" font-size="11" fill="#0891B2">zapis + zdarzenie razem</text>
+
+          <!-- Arrows to Broker -->
+          <path d="M 226 61 L 285 61 L 285 150 L 315 150" fill="none" stroke="#1A2569" stroke-width="2" marker-end="url(#arr2)" />
+          <line x1="226" y1="165" x2="315" y2="165" stroke="#1A2569" stroke-width="2" marker-end="url(#arr2)" />
+          <path d="M 226 269 L 285 269 L 285 180 L 315 180" fill="none" stroke="#1A2569" stroke-width="2" marker-end="url(#arr2)" />
+
+          <!-- Broker -->
+          <rect x="320" y="96" width="195" height="140" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="2" />
+          <text x="417" y="130" text-anchor="middle" font-size="14" font-weight="800" fill="#92400E">Kolejka wiadomości</text>
+          <text x="417" y="152" text-anchor="middle" font-size="12" fill="#78350F">Service Bus / Kafka</text>
+          <text x="417" y="178" text-anchor="middle" font-size="11" fill="#92400E">Osobne kanały per moduł</text>
+          <text x="417" y="198" text-anchor="middle" font-size="11" fill="#78350F">(Podatki nie blokują Umów)</text>
+          <text x="417" y="218" text-anchor="middle" font-size="11" fill="#92400E">+ koordynacja Sagi cross-DB</text>
+
+          <line x1="515" y1="166" x2="560" y2="166" stroke="#1A2569" stroke-width="2" marker-end="url(#arr2)" />
+
+          <!-- Dedicated Audit Service -->
+          <rect x="565" y="48" width="265" height="236" rx="12" fill="#FFFFFF" stroke="#1A2569" stroke-width="2.5" />
+          <text x="697" y="78" text-anchor="middle" font-size="14" font-weight="800" fill="#1A2569">Dedykowany Serwis Audytu</text>
+
+          <rect x="583" y="94" width="229" height="44" rx="8" fill="#F1F5F9" />
+          <text x="697" y="114" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">1. Ochrona przed duplikatami</text>
+          <text x="697" y="130" text-anchor="middle" font-size="10.5" fill="#475569">sprawdzanie EventId + odporność na kolejność</text>
+
+          <rect x="583" y="148" width="229" height="52" rx="8" fill="#DCFCE7" />
+          <text x="697" y="168" text-anchor="middle" font-size="11.5" font-weight="700" fill="#166534">2. Niezmienna historia zdarzeń</text>
+          <text x="697" y="185" text-anchor="middle" font-size="10.5" fill="#166534">tylko dopisywanie (bez edycji i kasowania)</text>
+
+          <rect x="583" y="210" width="229" height="58" rx="8" fill="#E0F2FE" />
+          <text x="697" y="230" text-anchor="middle" font-size="11.5" font-weight="700" fill="#075985">3. Widoki odczytowe pod UI</text>
+          <text x="697" y="246" text-anchor="middle" font-size="10.5" fill="#0369A1">lista operacji + status spójności</text>
+          <text x="697" y="260" text-anchor="middle" font-size="10.5" fill="#0369A1">oraz podsumowania dokumentów (bez JOIN-ów)</text>
+
+          <line x1="830" y1="166" x2="868" y2="166" stroke="#1A2569" stroke-width="2" marker-end="url(#arr2)" />
+
+          <!-- UI -->
+          <rect x="872" y="116" width="94" height="100" rx="12" fill="#1A2569" />
+          <text x="919" y="156" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">API + UI</text>
+          <text x="919" y="176" text-anchor="middle" font-size="10.5" fill="#BAE6FD">Rozwój</text>
+          <text x="919" y="192" text-anchor="middle" font-size="10.5" fill="#BAE6FD">przyrostowy</text>
+        </svg>
+      </div>
+
+      <div class="grid-3">
+        <div class="mini-card">
+          <h3>Outbox w każdej bazie</h3>
+          <p>Zapis biznesowy i wpis audytowy idą w tej samej lokalnej transakcji SQL — żadna zmiana nie zginie między bazą a kolejką.</p>
+        </div>
+        <div class="mini-card">
+          <h3>Historia ≠ Widok pod ekran</h3>
+          <p>Główna historia jest niezmienna (dowód dla RIO). Szybkie tabele pod ekran (projekcje) wyliczają statusy i można je zawsze odbudować.</p>
+        </div>
+        <div class="mini-card">
+          <h3>Zgodność z RODO</h3>
+          <p>Dane osobowe podatników w historii szyfrujemy osobnymi kluczami — usunięcie klucza realizuje RODO bez naruszania archiwum audytowego.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. DISTRIBUTED CONSISTENCY SIMULATOR -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>2. Spójność bez ACID: „Aneks zapisany, harmonogram płatności nie”</h2>
+          <p class="card-sub">Jak wzorzec Saga (kroki + wycofanie) zapewnia spójność między bazami bez blokad 2PC.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Symulacja scenariusza spójności">
+          <button type="button" id="sim-ok" onclick="setSim('ok')">1. Sukces</button>
+          <button type="button" id="sim-partial" class="active" onclick="setSim('partial')">2. Chwilowy błąd (Retry)</button>
+          <button type="button" id="sim-comp" onclick="setSim('comp')">3. Wycofanie (Saga)</button>
+          <button type="button" id="sim-dlq" onclick="setSim('dlq')">4. Kolejka błędów (DLQ)</button>
+        </div>
+      </div>
+
+      <div class="note-box">
+        <strong>Ważne rozróżnienie:</strong> W obrębie <strong>jednej bazy SQL</strong> (jak dziś Umowy i Harmonogram w <code>sqldb-umowy</code>) wystarczy zwykła lokalna transakcja SQL. Saga jest potrzebna dopiero przy operacjach <strong>między dwiema osobnymi bazami</strong> (np. Umowy ↔ Dotacje / Finanse).
+      </div>
+
+      <div id="sim-content"></div>
+    </section>
+
+    <!-- 3. ENVELOPE + TRIGGERS -->
+    <div class="grid-2">
+      <section class="card">
+        <h2 style="margin-bottom:6px;">3. Wspólny format zdarzenia</h2>
+        <p class="card-sub" style="margin-bottom:12px;">Jedna struktura dla Umów, Podatków i Dotacji — z gotowym kontekstem z chwili zmiany.</p>
+        <pre>{
+  <span class="k">"schemaVersion"</span>: <span class="n">1</span>,
+  <span class="k">"eventId"</span>: <span class="s">"0195f1b2-7a40-..."</span>,
+  <span class="k">"correlationId"</span>: <span class="s">"c7a12e40-31d2-..."</span>,
+  <span class="k">"organizationId"</span>: <span class="s">"cc568fae-78c2-..."</span>,
+  <span class="k">"sourceModule"</span>: <span class="s">"contracts"</span>,
+  <span class="k">"rootAggregateId"</span>: <span class="s">"d4b732aa-..."</span>,
+  <span class="k">"subject"</span>: {
+    <span class="k">"type"</span>: <span class="s">"Contract"</span>,
+    <span class="k">"number"</span>: <span class="s">"UM/2026/042"</span>,
+    <span class="k">"title"</span>: <span class="s">"Remont drogi · Budimex S.A."</span>
+  },
+  <span class="k">"actor"</span>: { <span class="k">"displayName"</span>: <span class="s">"a.kowalska@gmina.pl"</span>, <span class="k">"isSystem"</span>: <span class="n">false</span> },
+  <span class="k">"occurredAtUtc"</span>: <span class="s">"2026-11-18T13:22:10Z"</span>,
+  <span class="k">"action"</span>: <span class="s">"Modified"</span>,
+  <span class="k">"categories"</span>: [<span class="s">"financial"</span>, <span class="s">"annex"</span>],
+  <span class="k">"changes"</span>: [
+    {
+      <span class="k">"field"</span>: <span class="s">"ContractGrossValue"</span>,
+      <span class="k">"fieldLabel"</span>: <span class="s">"Wartość brutto"</span>,
+      <span class="k">"before"</span>: <span class="s">"120 000,00 zł"</span>,
+      <span class="k">"after"</span>: <span class="s">"145 000,00 zł"</span>
+    }
+  ]
+}</pre>
+      </section>
+
+      <section class="card">
+        <h2 style="margin-bottom:6px;">4. KIEDY migrować i czego NIE robimy dziś</h2>
+        <p class="card-sub" style="margin-bottom:12px;">Konkretne sygnały do migracji zamiast architektury „na zapas”.</p>
+        <table class="triggers">
+          <thead>
+            <tr>
+              <th>Sygnał</th>
+              <th>Moment uruchomienia</th>
+              <th>Działanie</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Drugi moduł</strong></td>
+              <td>Start Podatków lub Dotacji na osobnej bazie SQL</td>
+              <td>Outbox + kolejka + Serwis Audytu + jednorazowa migracja historii z <code>dbo.AuditLog</code></td>
+            </tr>
+            <tr>
+              <td><strong>2. Skala / wydajność</strong></td>
+              <td><code>&gt; 1–2 mln</code> wpisów (lub <code>&gt; 200 tys.</code> w jednym JST) / <code>p95 &gt; 1.5 s</code></td>
+              <td>Osobna baza odczytowa podzielona na lata budżetowe</td>
+            </tr>
+            <tr>
+              <td><strong>3. Archiwum RIO</strong></td>
+              <td>Wymóg przechowywania historii 5–10 lat poza bazą roboczą</td>
+              <td>Przeniesienie zamkniętych lat do niezmiennego archiwum</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="mini-card" style="margin-top:14px; border-left:4px solid var(--accent);">
+          <h3>Dlaczego nie budujemy tego dziś?</h3>
+          <p>
+            Dla 8 905 wpisów w jednej bazie kolejka i osobny serwis to zbędny koszt. Ale obecne API już ukrywa strukturę <code>dbo.AuditLog</code> — za 6 miesięcy wystarczy <strong>przyrostowo dodać</strong> filtr modułu, nowe kategorie i statusy spójności w UI, bez przepisywania aplikacji od zera.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <p class="footer-note">
+      Publink Senior Product Engineer · Materiał do <code>ARCHITECTURE.md</code> (offline HTML)
+    </p>
+  </div>
+
+  <script>
+    function setArch(mode) {
+      document.getElementById('arch-mvp').style.display = mode === 'mvp' ? 'block' : 'none';
+      document.getElementById('arch-future').style.display = mode === 'future' ? 'block' : 'none';
+      document.getElementById('btn-mvp').classList.toggle('active', mode === 'mvp');
+      document.getElementById('btn-future').classList.toggle('active', mode === 'future');
+    }
+
+    const SIM_DATA = {
+      ok: {
+        badge: '<span class="badge b-green">Status: Kompletna</span>',
+        title: 'Wszystkie kroki zakończone sukcesem',
+        steps: [
+          'Umowy zapisują aneks w stanie roboczym (blokując równoległe aneksowanie tej samej umowy) i wysyłają zdarzenie z CorrelationId.',
+          'Moduł Dotacji / Finansów zapisuje nowe raty harmonogramu i wysyła potwierdzenie z tym samym CorrelationId.',
+          'Aneks zostaje zatwierdzony, a widok w audycie oznacza całą operację jako Kompletną.'
+        ],
+        ui: 'Karta historii pokazuje zielony status „Dane kompletne”.'
+      },
+      partial: {
+        badge: '<span class="badge b-amber">Status: Częściowa</span>',
+        title: 'Aneks zapisany, drugi moduł chwilowo niedostępny (ponawianie w tle)',
+        steps: [
+          'Umowy zapisały roboczy aneks. Moduł Dotacji / Finansów chwilowo nie odpowiedział.',
+          'System nie blokuje bazy Umów — ponawia zapis rat w tle przez określony czas (timeout).',
+          'Dziennik zmian od razu uczciwie pokazuje status „Częściowa” zamiast ukrywać stan przejściowy.'
+        ],
+        ui: 'Tabela i Karta historii wyświetlają ostrzeżenie „Zapis częściowy — trwa synchronizacja harmonogramu”.'
+      },
+      comp: {
+        badge: '<span class="badge b-red">Status: Wycofana</span>',
+        title: 'Trwały błąd walidacji lub przekroczony czas — Saga wycofuje aneks',
+        steps: [
+          'Zapis harmonogramu odrzucony (np. przekroczony limit budżetu) lub minął czas oczekiwania.',
+          'Saga wysyła krok wycofujący (kompensację), który anuluje roboczy aneks w Umowach i zwalnia blokadę.',
+          'Dziennik NIE kasuje pierwszego wpisu — dopisuje informację o wycofaniu pod tym samym CorrelationId.'
+        ],
+        ui: 'Karta historii pokazuje całą prawdę dla RIO: próbę dodania aneksu oraz jego automatyczne wycofanie z powodem.'
+      },
+      dlq: {
+        badge: '<span class="badge b-blue">Eskalacja: Kolejka błędów (DLQ)</span>',
+        title: 'Awaria samego wycofania — alert dla zespołu operacyjnego',
+        steps: [
+          'Jeśli nawet krok wycofujący nie zadziała po kilku próbach, operacja nie zostaje po cichu „zawieszona”.',
+          'Zdarzenie trafia do kolejki błędów (DLQ) z alertem, a cykliczny mechanizm pozwala bezpiecznie uzgodnić stan obu baz.',
+          'Wszystkie kroki naprawcze również zostawiają pełny ślad w historii audytu.'
+        ],
+        ui: 'Dziennik zmian oznacza operację jako wymagającą weryfikacji — zero cichych niespójności w danych.'
+      }
+    };
+
+    function setSim(key) {
+      ['ok', 'partial', 'comp', 'dlq'].forEach(k => {
+        document.getElementById('sim-' + k).classList.toggle('active', k === key);
+      });
+      const d = SIM_DATA[key];
+      document.getElementById('sim-content').innerHTML = `
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          ${d.badge}
+          <strong style="font-size:15px;color:#0F172A;">${d.title}</strong>
+        </div>
+        <div class="sim-steps">
+          ${d.steps.map((s, i) => `
+            <div class="sim-step">
+              <span class="sim-num">${i + 1}</span>
+              <span style="font-size:13.5px;color:#334155;">${s}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="sim-ui-preview">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#475569;margin-bottom:4px;">Co widzi Skarbnik / Kontroler RIO</div>
+          <div style="font-size:13.5px;font-weight:600;color:#1A2569;">${d.ui}</div>
+        </div>
+      `;
+    }
+
+    setSim('partial');
+  </script>
+</body>
+</html>

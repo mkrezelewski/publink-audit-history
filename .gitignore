@@ -1,0 +1,20 @@
+.env
+.env.*
+appsettings.Development.json
+appsettings.Local.json
+bin/
+obj/
+node_modules/
+dist/
+.DS_Store
+*.user
+*.suo
+.local/
+*.tsbuildinfo
+
+# Keep only the 4 documentation artifacts linked from README.md
+_artifacts/*
+!_artifacts/database-structure-analysis.html
+!_artifacts/rio-audit-research.html
+!_artifacts/spec-01-api-and-domain.md
+!_artifacts/architecture-slajd4.html
